@@ -18,6 +18,7 @@ import {
   type ProjectStatus,
   toProjectStatus,
 } from "@/lib/projects";
+import { siteTitle } from "@/lib/site";
 import {
   listProjects,
   reorderProjects,
@@ -26,7 +27,7 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard/projects/")({
   loader: async () => ({ projects: await listProjects() }),
   head: () => ({
-    meta: [{ title: "Projects - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Projects") }],
   }),
   component: RouteComponent,
 });

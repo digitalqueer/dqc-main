@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   char,
+  check,
   index,
   integer,
   jsonb,
@@ -14,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 import { MEDIA_STATUSES } from "../../lib/media";
+import type { PageContent } from "../../lib/pages";
 import { POST_KINDS } from "../../lib/posts";
 import type { RichTextDocument } from "../../lib/rich-text";
 
@@ -103,7 +105,7 @@ export const contactRequest = pgTable(
     lastName: varchar("last_name", { length: 255 }).notNull(),
     email: varchar("email_address", { length: 255 }).notNull(),
     comment: text("comment").notNull(),
-    /** They asked to join DQC's newsletters and future communications. */
+    /** They asked to join the site's newsletters and future communications. */
     communicationsConsent: boolean("communications_consent").default(false),
     /**
      * Their Resend contact, made when they opted in. Null with consent means
@@ -237,6 +239,75 @@ export const teamMember = pgTable("team_member", {
 });
 export type TeamMember = typeof teamMember.$inferSelect;
 
+// <-- Pages -->
+/**
+ * Top-level pages built from blocks in the admin. / and /about have routes of
+ * their own; every other page is served at /{slug}. As with posts, the draft is saved separately and goes
+ * live on "Publish"; the title and description are live as soon as they're
+ * saved.
+ */
+export const page = pgTable("page", {
+  id: uuid("id")
+    .primaryKey()
+    .$default(() => uuidv7()),
+  /** Where it's served, e.g. "/about". */
+  path: text("path").notNull().unique(),
+  /** The page's name: the browser title, its crumb, and its share card. */
+  title: text("title").notNull(),
+  /** For search results and link previews; the site's own when null. */
+  description: text("description"),
+  /** The big text on the page's share card; its crumb (or title) when null. */
+  shareTitle: text("share_title"),
+  draftContent: jsonb("draft_content").$type<PageContent>(),
+  draftUpdatedAt: timestamp("draft_updated_at"),
+  publishedContent: jsonb("published_content").$type<PageContent>(),
+  /** When the page first went live. */
+  publishedAt: timestamp("published_at"),
+  /** When changes were last published to the live page. */
+  revisedAt: timestamp("revised_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+export type Page = typeof page.$inferSelect;
+
+/**
+ * The header's menu, in `sort_order`. An item links to a page (shown once
+ * it's published, at its current path, with its title unless `label` is
+ * set) or to `url` (a section such as /thoughts, or another site), never
+ * both. Deleting a page takes it out of the menu.
+ */
+export const menuItem = pgTable(
+  "menu_item",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$default(() => uuidv7()),
+    pageId: uuid("page_id").references(() => page.id, {
+      onDelete: "cascade",
+    }),
+    url: text("url"),
+    label: text("label"),
+    /** One of LINK_ICONS (lib/pages.ts). */
+    icon: text("icon").notNull().default("link"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "menu_item_page_or_url",
+      sql`(${table.pageId} is null) <> (${table.url} is null)`,
+    ),
+  ],
+);
+export type MenuItem = typeof menuItem.$inferSelect;
+
 // <-- Media -->
 // Images uploaded to the media library. The files are in the S3 bucket;
 // rich-text documents refer to them by id (see lib/rich-text.ts).
@@ -289,5 +360,7 @@ export const schema = {
   project,
   projectPage,
   teamMember,
+  page,
+  menuItem,
   media,
 } as const;

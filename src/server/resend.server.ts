@@ -1,4 +1,4 @@
-// Server-only: adds people who opt in on the contact form to DQC's contacts
+// Server-only: adds people who opt in on the contact form to the site's contacts
 // in Resend, for newsletters and future communications.
 import { Resend } from "resend";
 import { getServerEnv } from "./env.server";

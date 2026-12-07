@@ -170,12 +170,24 @@ export function useRichTextMediaMap(
   store: MediaViewStore,
   document: RichTextDocument | null | undefined,
 ) {
+  const documents = useMemo(() => [document], [document]);
+  return useRichTextMediaMapFor(store, documents);
+}
+
+/**
+ * The images of several documents from the store, e.g. a page's text blocks.
+ * Pass a memoized array: a new one looks the images up again.
+ */
+export function useRichTextMediaMapFor(
+  store: MediaViewStore,
+  documents: ReadonlyArray<RichTextDocument | null | undefined>,
+) {
   const version = useSyncExternalStore(
     store.subscribe,
     store.get_version,
     store.get_version,
   );
-  const ids = useMemo(() => collectMediaIds([document]), [document]);
+  const ids = useMemo(() => collectMediaIds(documents), [documents]);
   useEffect(() => {
     for (const id of ids) store.request(id);
   }, [store, ids]);

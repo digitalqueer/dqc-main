@@ -7,6 +7,7 @@ import {
   type ContactRequestInput,
   contactRequestInputSchema,
 } from "@/lib/contact";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { submitContactRequest } from "@/server/functions/contact.functions";
 import FieldInfo from "../_ui/FieldInfo";
@@ -23,7 +24,7 @@ const EMPTY: ContactRequestInput = {
 interface ContactFormProps
   extends Omit<ComponentProps<"form">, "id" | "onSubmit"> {
   id: string;
-  /** From getContactForm; null while Turnstile isn't configured. */
+  /** From the page's data (loadPageData); null while Turnstile isn't configured. */
   turnstileSiteKey: string | null;
   /** Called once the message is saved, e.g. to close the dialog. */
   onSent?: () => void;
@@ -193,7 +194,8 @@ export function ContactForm({
                 onChange={(e) => field.handleChange(e.target.checked)}
               />
               <label className="block" htmlFor={`${id}__${field.name}`}>
-                Sign up to join DQC's newsletters and future communications
+                Sign up to join {getSite().short_name}'s newsletters and future
+                communications
               </label>
             </div>
             <FieldInfo field={field} />

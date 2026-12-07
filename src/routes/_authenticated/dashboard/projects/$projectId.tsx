@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "@/components/_ui/Link";
 import Main from "@/components/_ui/Main";
 import { PublishingEditor } from "@/components/rich-text/PublishingEditor";
+import { siteTitle } from "@/lib/site";
 import {
   getProjectPageEditor,
   publishProjectPage,
@@ -21,7 +22,7 @@ export const Route = createFileRoute(
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: `${loaderData?.project.name ?? "Project"} - Digital Queer Collective`,
+        title: siteTitle(loaderData?.project.name ?? "Project"),
       },
     ],
   }),

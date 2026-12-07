@@ -180,7 +180,7 @@ export function toPlainText(
   return `${(last_space > max_length * 0.6 ? cut.slice(0, last_space) : cut).trimEnd()}…`;
 }
 
-/** Draft/publish state of a document written in the publishing editor. */
+/** Draft/publish state of a document (or page) written in an admin editor. */
 export interface PublishStatus {
   /** When the draft was last saved. */
   draftUpdatedAt: Date | null;
@@ -192,15 +192,15 @@ export interface PublishStatus {
 }
 
 /**
- * Works out a PublishStatus from a row's draft and published columns. jsonb
- * comes back with its keys in a normalized order, so equal documents always
- * stringify identically.
+ * Works out a PublishStatus from a row's draft and published columns (rich
+ * text, or a page's blocks). jsonb comes back with its keys in a normalized
+ * order, so equal content always stringifies identically.
  */
 export function toPublishStatus(
   row: {
-    draftContent: RichTextDocument | null;
+    draftContent: unknown;
     draftUpdatedAt: Date | null;
-    publishedContent: RichTextDocument | null;
+    publishedContent: unknown;
     publishedAt: Date | null;
   } | null,
 ): PublishStatus {

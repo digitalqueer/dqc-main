@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "@/components/_ui/Link";
 import Main from "@/components/_ui/Main";
 import { PublishingEditor } from "@/components/rich-text/PublishingEditor";
+import { getSite, siteTitle } from "@/lib/site";
 import { isTeamMemberId } from "@/lib/team";
 import {
   getBioEditor,
@@ -24,7 +25,7 @@ export const Route = createFileRoute(
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: `${loaderData?.member.name ?? "Bio"} - Digital Queer Collective`,
+        title: siteTitle(loaderData?.member.name ?? "Bio"),
       },
     ],
   }),
@@ -83,7 +84,7 @@ function BioEditor({ member, content, status: loaded_status }: EditorData) {
           )
         }
         editor_label={`Bio for ${member.name}`}
-        placeholder={`Who ${member.name} is and what they do at DQC…`}
+        placeholder={`Who ${member.name} is and what they do at ${getSite().short_name}…`}
         // The bio sits under their name, an h3, on the About page.
         heading_shift={1}
       />

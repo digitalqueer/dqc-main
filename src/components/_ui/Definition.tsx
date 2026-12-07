@@ -1,15 +1,14 @@
-import type { LinkComponentProps } from "@tanstack/react-router";
-import Link from "./Link";
+import type { ReactNode } from "react";
 
 interface DefinitionProps {
   word: string;
-  pronunciation: string;
-  partOfSpeech: string;
+  /** Shown between slashes after the word; left out when blank. */
+  pronunciation?: string;
+  /** Left out when blank. */
+  partOfSpeech?: string;
   definition: string;
-  link?: {
-    label: string;
-    to: LinkComponentProps["to"];
-  };
+  /** A link shown across from the word, e.g. "Read More". */
+  link?: ReactNode;
 }
 
 export default function Definition({
@@ -24,11 +23,15 @@ export default function Definition({
       <div className="flex items-baseline justify-between">
         <div className="flex items-baseline gap-2">
           <h3 className="m-0!">{word}</h3>
-          <p className="m-0! text-sm text-neutral-400">/{pronunciation}/</p>
+          {pronunciation && (
+            <p className="m-0! text-sm text-neutral-400">/{pronunciation}/</p>
+          )}
         </div>
-        {link && <Link to={link.to}>{link.label}</Link>}
+        {link}
       </div>
-      <p className="m-1! text-sm text-neutral-400 italic">{partOfSpeech}</p>
+      {partOfSpeech && (
+        <p className="m-1! text-sm text-neutral-400 italic">{partOfSpeech}</p>
+      )}
       <p className="m-0! mx-1! mt-3!">{definition}</p>
     </section>
   );

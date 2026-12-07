@@ -10,6 +10,9 @@ import "dotenv/config";
 
 export function getServerEnv() {
   return {
+    // Which site this deployment serves (lib/sites.ts): "dqc" or "dqc3".
+    // Optional: DQC's when it's unset.
+    site: process.env.SITE,
     // Public origin for absolute links (the RSS feed, link previews).
     // Optional: falls back to BETTER_AUTH_URL, then to the request's origin.
     siteUrl: process.env.SITE_URL || process.env.BETTER_AUTH_URL || "",
@@ -47,7 +50,7 @@ export function getServerEnv() {
       siteKey: process.env.VITE_CLOUDFLARE_SITEKEY ?? "",
       secretKey: process.env.CLOUDFLARE_SECRET_KEY ?? "",
     },
-    // Adds people who opt in on the contact form to DQC's mailing contacts.
+    // Adds people who opt in on the contact form to the site's mailing contacts.
     resend: {
       secretKey: process.env.RESEND_SECRET_KEY ?? "",
     },

@@ -8,16 +8,15 @@ import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import Footer from "@/components/_ui/Footer";
 import Header from "@/components/_ui/Header";
 import { ToastProvider } from "@/components/_ui/Toast";
-import { THOUGHTS_FEED_PATH, THOUGHTS_FEED_TITLE } from "@/lib/posts";
+import { THOUGHTS_FEED_PATH, thoughtsFeedTitle } from "@/lib/posts";
 import {
   previewMeta,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SITE_TITLE,
   shareCardPath,
   shareImageMeta,
   withoutTrailingSlash,
 } from "@/lib/share";
+import { getSite } from "@/lib/site";
+import { getMenu } from "@/server/functions/menu.functions";
 import { getSiteOrigin } from "@/server/functions/site.functions";
 import appCss from "../styles/styles.css?url";
 
@@ -33,6 +32,7 @@ export const Route = createRootRoute({
   head: ({ loaderData, matches }) => {
     const origin = loaderData?.origin;
     const path = withoutTrailingSlash(matches.at(-1)?.pathname ?? "/");
+    const site = getSite();
     return {
       // Defaults for every page. A page's own head wins, tag by tag (see
       // pageMeta in lib/share.ts).
@@ -44,11 +44,11 @@ export const Route = createRootRoute({
           name: "viewport",
           content: "width=device-width, initial-scale=1",
         },
-        { title: SITE_TITLE },
-        ...previewMeta("title", SITE_NAME),
-        { name: "description", content: SITE_DESCRIPTION },
-        ...previewMeta("description", SITE_DESCRIPTION),
-        { property: "og:site_name", content: SITE_NAME },
+        { title: site.title },
+        ...previewMeta("title", site.name),
+        { name: "description", content: site.description },
+        ...previewMeta("description", site.description),
+        { property: "og:site_name", content: site.name },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
         // Link previews need absolute URLs. The image is the page's
@@ -73,41 +73,37 @@ export const Route = createRootRoute({
         {
           rel: "alternate",
           type: "application/rss+xml",
-          title: THOUGHTS_FEED_TITLE,
+          title: thoughtsFeedTitle(site),
           href: THOUGHTS_FEED_PATH,
         },
       ],
-      scripts: [
-        {
-          defer: true,
-          "data-domain": "dqc.dev",
-          src: "https://analytics.dqc.dev/js/script.js",
-        },
-      ],
+      // Plausible, for a site that has it (see lib/sites.ts).
+      scripts: site.analytics
+        ? [
+            {
+              defer: true,
+              "data-domain": site.analytics.domain,
+              src: `${site.analytics.origin}/js/script.js`,
+            },
+          ]
+        : [],
     };
   },
   shellComponent: RootDocument,
-  // Nothing here changes while the site is open, so it's loaded once rather
-  // than on every navigation (the origin is a server call).
+  // Loaded once rather than on every navigation (both are server calls). A
+  // visitor sees a menu change on their next visit; the admin's Menu page
+  // reloads it after saving.
   staleTime: Infinity,
   loader: async () => {
-    const options = [
-      "DigitalQueerCollective",
-      "digitalQueerCollective",
-      "digital_queer_collective",
-      "DigitalQueer",
-      "digitalQueer",
-      "digital_queer",
-      "DQC",
-      "dqc",
-    ];
+    const options = getSite().header_names;
     const initialOptionIndex = Math.floor(Math.random() * options.length);
-    return { options, initialOptionIndex, origin: await getSiteOrigin() };
+    const [origin, menu] = await Promise.all([getSiteOrigin(), getMenu()]);
+    return { options, initialOptionIndex, origin, menu };
   },
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const { options, initialOptionIndex } = Route.useLoaderData();
+  const { options, initialOptionIndex, menu } = Route.useLoaderData();
   const [titleOption, setTitleOption] = useState(initialOptionIndex);
 
   const title = useMemo(() => {
@@ -119,12 +115,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   }, [options]);
 
   return (
-    <html lang="en">
+    // data-site carries the site to the browser (see lib/site.ts).
+    <html lang="en" data-site={getSite().id}>
       <head>
         <HeadContent />
       </head>
       <body className="root flex min-h-dvh flex-col bg-neutral-900 text-neutral-100">
-        <Header title={title} onTitleRandomize={handleTitleRandomize} />
+        <Header
+          title={title}
+          onTitleRandomize={handleTitleRandomize}
+          menu={menu}
+        />
         <ToastProvider placement="top">{children}</ToastProvider>
         <Footer />
         {Devtools && (

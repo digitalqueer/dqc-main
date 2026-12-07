@@ -3,9 +3,9 @@ import {
   POST_KIND_PATHS,
   THOUGHTS_FEED_LIMIT,
   THOUGHTS_FEED_PATH,
-  THOUGHTS_FEED_TITLE,
+  thoughtsFeedTitle,
 } from "../lib/posts";
-import { SITE_NAME } from "../lib/share";
+import { getSite } from "../lib/site";
 import { db } from "./database/index.server";
 import { etagFor } from "./http.server";
 import { resolveRichTextMedia } from "./media/rich-text-media.server";
@@ -75,13 +75,14 @@ export async function buildThoughtsFeed(origin: string) {
       .join("\n");
   });
 
+  const site = getSite();
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">',
     "  <channel>",
-    `    <title>${xmlText(THOUGHTS_FEED_TITLE)}</title>`,
+    `    <title>${xmlText(thoughtsFeedTitle(site))}</title>`,
     `    <link>${xmlText(thoughts_url)}</link>`,
-    `    <description>${xmlText(`Thoughts from the ${SITE_NAME}`)}</description>`,
+    `    <description>${xmlText(site.feed_description)}</description>`,
     "    <language>en-us</language>",
     `    <atom:link href="${xmlText(origin + THOUGHTS_FEED_PATH)}" rel="self" type="application/rss+xml"/>`,
     last_change &&
