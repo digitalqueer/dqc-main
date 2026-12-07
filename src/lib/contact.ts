@@ -43,7 +43,7 @@ export const contactRequestInputSchema = z.object({
       CONTACT_COMMENT_MAX_LENGTH,
       `Keep it under ${CONTACT_COMMENT_MAX_LENGTH.toLocaleString("en-US")} characters`,
     ),
-  /** Join DQC's newsletters and future communications. */
+  /** Join the site's newsletters and future communications. */
   communicationsConsent: z.boolean(),
 });
 export type ContactRequestInput = z.input<typeof contactRequestInputSchema>;
@@ -73,8 +73,11 @@ export function contactName(request: { firstName: string; lastName: string }) {
   return `${request.firstName} ${request.lastName}`.trim();
 }
 
-/** mailto: for replying. The address passed the email check above. */
-export function replyHref(email: string) {
+/**
+ * mailto: for replying, e.g. with the subject "Re: Your message to DQC". The
+ * address passed the email check above.
+ */
+export function replyHref(email: string, site_short_name: string) {
   const address = encodeURIComponent(email).replace(/%40/g, "@");
-  return `mailto:${address}?subject=${encodeURIComponent("Re: Your message to DQC")}`;
+  return `mailto:${address}?subject=${encodeURIComponent(`Re: Your message to ${site_short_name}`)}`;
 }

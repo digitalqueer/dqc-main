@@ -2,6 +2,7 @@ import { Link as TanstackLink } from "@tanstack/react-router";
 import { GaugeIcon, LogOutIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { auth_client } from "@/lib/auth-client";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import Button from "./Button";
 import Link from "./Link";
@@ -18,9 +19,7 @@ export default function Footer({ className, ...props }: FooterProps) {
     >
       <div className="flex w-full">
         <div className="flex grow items-center p-2 px-4">
-          <p className="grow text-sm">
-            © 2026. DigitalQueer LLC. All Rights Reserved.
-          </p>
+          <p className="grow text-sm">{getSite().copyright}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2 px-4 py-2">
           {session.data ? (
@@ -29,7 +28,7 @@ export default function Footer({ className, ...props }: FooterProps) {
                 <GaugeIcon strokeWidth={1.5} size={16} />
                 <span className="sr-only">Dashboard</span>
               </Link>
-              {/* Also ends the session at DQC's provider, then comes back to "/". */}
+              {/* Also ends the session at the sign-in provider, then comes back to "/". */}
               <Button onClick={() => auth_client.signOut({ callbackURL: "/" })}>
                 <LogOutIcon strokeWidth={1.5} size={16} />
                 <span className="sr-only">Sign Out</span>

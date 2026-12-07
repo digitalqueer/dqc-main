@@ -105,7 +105,7 @@ export const contactRequest = pgTable(
     lastName: varchar("last_name", { length: 255 }).notNull(),
     email: varchar("email_address", { length: 255 }).notNull(),
     comment: text("comment").notNull(),
-    /** They asked to join DQC's newsletters and future communications. */
+    /** They asked to join the site's newsletters and future communications. */
     communicationsConsent: boolean("communications_consent").default(false),
     /**
      * Their Resend contact, made when they opted in. Null with consent means

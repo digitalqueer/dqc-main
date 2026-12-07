@@ -1,13 +1,14 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import Main from "@/components/_ui/Main";
 import { MenuForm } from "@/components/forms/MenuForm";
+import { siteTitle } from "@/lib/site";
 import { getMenuEditor } from "@/server/functions/menu.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/menu")({
   staticData: { breadcrumb: "Menu" },
   loader: () => getMenuEditor(),
   head: () => ({
-    meta: [{ title: "Menu - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Menu") }],
   }),
   component: RouteComponent,
 });

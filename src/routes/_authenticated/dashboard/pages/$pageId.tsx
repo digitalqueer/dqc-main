@@ -14,6 +14,7 @@ import Main from "@/components/_ui/Main";
 import { PageDetailsForm } from "@/components/forms/PageDetailsForm";
 import { PageEditor } from "@/components/page-builder/PageEditor";
 import { isPageId } from "@/lib/pages";
+import { siteTitle } from "@/lib/site";
 import {
   getPageEditor,
   publishPage,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/pages/$pageId")(
     head: ({ loaderData }) => ({
       meta: [
         {
-          title: `${loaderData?.page.title ?? "Page"} - Digital Queer Collective`,
+          title: siteTitle(loaderData?.page.title ?? "Page"),
         },
       ],
     }),

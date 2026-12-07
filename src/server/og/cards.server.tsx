@@ -8,7 +8,7 @@
 // from published content only. A page built from blocks (/, /about, /{slug})
 // says its share card text, or its title.
 import { pagePathForRoute } from "../../lib/pages";
-import { SITE_NAME } from "../../lib/share";
+import { getSite } from "../../lib/site";
 import { db } from "../database/index.server";
 import { etagFor, matchesEtag, resolveSiteOrigin } from "../http.server";
 import { PagesRepository } from "../repositories/pages.repository.server";
@@ -96,7 +96,7 @@ export async function shareCardContent(
   const found = await crumbsFor(path);
   if (!found) return null;
   const { crumbs, route_id, params } = found;
-  const brand = SITE_NAME;
+  const brand = getSite().name;
   const host = new URL(resolveSiteOrigin(request_url)).host;
 
   // Pages built from blocks are top level, so there's no section above them.

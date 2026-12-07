@@ -16,6 +16,7 @@ import Link from "@/components/_ui/Link";
 import { LocalTime } from "@/components/_ui/LocalTime";
 import { useToast } from "@/components/_ui/Toast";
 import { contactName, replyHref } from "@/lib/contact";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
   deleteContactRequest,
@@ -109,6 +110,7 @@ export function ContactRequestItem({
   className,
   ...props
 }: ContactRequestItemProps) {
+  const { short_name } = getSite();
   const title_id = useId();
   const is_new = item.readAt === null;
   const name = contactName(item);
@@ -133,14 +135,17 @@ export function ContactRequestItem({
             {name}
           </p>
           <p className="text-sm">
-            <a href={replyHref(item.email)} className="break-all underline">
+            <a
+              href={replyHref(item.email, short_name)}
+              className="break-all underline"
+            >
               {item.email}
             </a>
           </p>
         </div>
         <div className="flex gap-2">
           <Link
-            href={replyHref(item.email)}
+            href={replyHref(item.email, short_name)}
             size="icon"
             aria-label="Reply by email"
             aria-describedby={title_id}
@@ -187,7 +192,7 @@ export function ContactRequestItem({
         (item.communicationsId ? (
           <p className="flex items-center gap-2 text-sm text-neutral-300">
             <NewspaperIcon strokeWidth={1.5} size={16} aria-hidden />
-            Signed up for DQC's newsletters and communications
+            Signed up for {short_name}'s newsletters and communications
           </p>
         ) : (
           <p className="flex items-start gap-2 text-sm text-yellow-200">
@@ -197,8 +202,8 @@ export function ContactRequestItem({
               aria-hidden
               className="mt-0.5 shrink-0"
             />
-            Signed up for DQC's newsletters, but couldn't be added to Resend.
-            Add them by hand; the server log says why it failed.
+            Signed up for {short_name}'s newsletters, but couldn't be added to
+            Resend. Add them by hand; the server log says why it failed.
           </p>
         ))}
     </li>

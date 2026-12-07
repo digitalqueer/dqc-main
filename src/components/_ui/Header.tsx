@@ -7,6 +7,7 @@ import type { ComponentProps } from "react";
 import { LinkIconGlyph } from "@/components/icons/LinkIconGlyph";
 import type { MenuLink } from "@/lib/menu";
 import { isSafeUrl } from "@/lib/rich-text";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import Dropdown from "./Dropdown";
 
@@ -85,7 +86,7 @@ export default function Header({
           </Dropdown.Root>
         )}
 
-        <h1 className="font-bold lg:text-lg" title="Digital Queer Collective">
+        <h1 className="font-bold lg:text-lg" title={getSite().name}>
           <TanstackLink
             to="/"
             className="focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white"

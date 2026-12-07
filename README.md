@@ -2,12 +2,15 @@
 
 The Digital Queer Collective's site (dqc.dev): who the collective is, its team and projects, and its writing ("thoughts" and statements), plus a contact form. Admins sign in with DQC's own sign-in service to reach `/dashboard`, where they write and publish all of it.
 
+The same code runs the site of DQC3, DQC's sister nonprofit: a second deploy with its own database, where `SITE=dqc3` picks DQC3's name and details (see [Sites](#sites)).
+
 The app follows the same structure as [devsharpe](https://github.com/devinsharpe/devsharpe), and code is copied between the two. Its README explains the patterns in more depth.
 
 - [Stack](#stack)
 - [Getting started](#getting-started)
 - [Scripts](#scripts)
 - [Environment](#environment)
+- [Sites](#sites)
 - [Project layout](#project-layout)
 - [How a request flows](#how-a-request-flows)
 - [Authentication](#authentication)
@@ -95,6 +98,53 @@ See [`.env.example`](.env.example) for every variable, with comments. Server cod
 | `S3_CORS_ORIGINS`                                                                                                                | Optional: origins allowed to upload, applied to the bucket when the container starts | The bucket's CORS rules are left alone                                 |
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX`                                                        | Showing images                                                                       | Images are left out of pages                                           |
 | `SITE_URL`                                                                                                                       | The public origin for absolute links in link previews and the RSS feed               | Falls back to `BETTER_AUTH_URL`, then to the request's origin          |
+| `SITE`                                                                                                                           | Which site this deploy is, `dqc` or `dqc3` (see [Sites](#sites))                     | `dqc`                                                                  |
+
+## Sites
+
+One codebase runs both sites, DQC (dqc.dev) and DQC3, deployed twice. Each deploy has its own environment, database, bucket and domain, and `SITE` says which site it is: `dqc` (the default) or `dqc3`.
+
+**What differs between them** is in the site profiles in [`src/lib/sites.ts`](src/lib/sites.ts):
+
+- the name and short name
+- the browser title and description
+- the feed's description
+- the names the header picks from
+- the footer's copyright
+- the not-found page's ASCII logo
+- the analytics domain (`null` turns analytics off)
+
+The rest is content in the site's own database, edited from its admin: the pages, the menu, posts, projects and the team. The look is shared.
+
+**Reading it.** Code calls `getSite()` from [`src/lib/site.ts`](src/lib/site.ts). On the server it reads `SITE` through `getServerEnv()`. In the browser it reads `<html data-site>`, which the root route renders. So the bundle is the same for both sites, and the image builds without `SITE`. `siteTitle("Pages")` gives a page's browser title, "Pages - DQC3". An unknown `SITE` is an error (`SITE is "x"; it must be one of: dqc, dqc3.`), and the migrator checks it before it touches the database. To add a site, add its id to `SITE_IDS` and its profile to `SITES`.
+
+**The seed migrations** `content_seed` and `pages_seed` hold DQC's content. The migrators (drizzle-kit and the image's) pass `SITE` to Postgres as the setting `app.site`, with `-c app.site=<site>` in the connection's `options`, and both seeds check it:
+
+- **On DQC** (or with no setting, as before), they insert DQC's posts, project, bios, pages and menu.
+- **On any other site**, `content_seed` inserts nothing. `pages_seed` inserts Home and About as empty, unpublished drafts, with About in the menu. Both pages are 404s, and the menu button is hidden, until they're published from the admin.
+
+A migration runs once per database, so set `SITE` before a new DQC3 database is migrated for the first time. The check was added to `content_seed` after DQC's databases had applied it. That's safe because the migrator matches applied migrations by name, so it doesn't run it again.
+
+### Running DQC3
+
+DQC3 runs the same image as a second application in Dokploy (see [Deploying](#deploying)), with:
+
+- **its own Postgres database and bucket**, never DQC's, since the content tables have no site column
+- **`SITE=dqc3`**, and its own `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `SITE_URL`
+- **sign-in through DQC's service**: its own application there (the `DQC_*` client and endpoints), with `https://<DQC3's domain>/api/auth/callback/dqc` in its redirect URIs. The login button still says "Sign In with DQC", since it's DQC's service.
+- **Turnstile keys** for a widget with DQC3's domain in its hostnames
+- **its own Resend key**, so people who opt in join DQC3's contacts, not DQC's
+- **`S3_CORS_ORIGINS`** with DQC3's domain
+
+To try it locally, create a second database next to the first and migrate it as DQC3:
+
+```sh
+docker compose exec postgres createdb -U dqc dqc3
+SITE=dqc3 DATABASE_URL=postgresql://dqc:dqc@localhost:5432/dqc3 npm run migrate
+SITE=dqc3 DATABASE_URL=postgresql://dqc:dqc@localhost:5432/dqc3 npm run dev
+```
+
+**DQC3's profile is a placeholder** until DQC3 supplies its own: the title and description, the header names and the copyright line. It has no analytics yet, so its pages load no analytics script and the dashboard shows no analytics link. The not-found logo is the one from dqc3.org.
 
 ## Project layout
 
@@ -127,6 +177,8 @@ See [`.env.example`](.env.example) for every variable, with comments. Server cod
     │   ├── publishing/       The Save draft / Publish header and actions both editors share
     │   └── rich-text/        The Lexical editor, its toolbar and image blocks, and the renderer for published pages
     ├── lib/                  Client-safe: constants, Zod schemas, pure helpers
+    │   ├── sites.ts          The site profiles: each site's name, details and logo (see Sites)
+    │   └── site.ts           getSite(): this deploy's profile, on the server or in the browser
     ├── server/               Server-only code
     │   ├── functions/        Server functions (*.functions.ts): the app's API
     │   ├── middleware/       Function middleware (*.middleware.ts): auth, repositories
@@ -256,7 +308,7 @@ Thoughts, statements, projects, the team's bios, the site's pages and its menu l
 
 **Slugs** follow the title (or name) as you type until you change them by hand. A post's slug and kind can change, which changes its URL; a published post warns about that. A project's slug is its id, fixed once it's created.
 
-The content that was written into the pages before (the 2026 thought, the three statements as empty drafts, the Trans Formations Data Archive and its page, and both bios) moved into these tables in the `content_seed` migration, so a new database starts with it. Edit it from the admin pages, not by changing that migration.
+The content that was written into the pages before (the 2026 thought, the three statements as empty drafts, the Trans Formations Data Archive and its page, and both bios) moved into these tables in the `content_seed` migration, so a new DQC database starts with it (a DQC3 one starts empty, see [Sites](#sites)). Edit it from the admin pages, not by changing that migration.
 
 ## Pages
 
@@ -311,7 +363,7 @@ The header's menu button lists the rows in `menu_item`, in order, edited at `/da
 
 Saving replaces the whole menu, and it's live straight away. The root route loads it once per visit (`getMenu`, in its loader), so visitors see a change on their next page load; the Menu page reloads it after saving. An empty menu hides the button.
 
-The home and About pages and the menu (Thoughts, Projects, About) moved into these tables in the `pages_seed` migration, published as they were. Edit them from the admin, not by changing that migration.
+The home and About pages and the menu (Thoughts, Projects, About) moved into these tables in the `pages_seed` migration, published as they were. A DQC3 database gets empty drafts of Home and About instead (see [Sites](#sites)). Edit them from the admin, not by changing that migration.
 
 ## Media
 
@@ -348,14 +400,14 @@ When a page is shared in Slack, iMessage, Bluesky and the like, the preview come
 
 **The defaults** come from the root route's `head` ([`__root.tsx`](src/routes/__root.tsx)):
 
-- `og:title` is the site's name, and the description is the home page's opening line.
+- `og:title` is the site's name, and the description is the site's, both from its profile (see [Sites](#sites)).
 - `og:url` and the image are absolute URLs on `SITE_URL` (see [Environment](#environment) for its fallbacks).
 - `og:image` is the page's generated share card.
 - The title, description, URL and image also go out as X's `twitter:` tags, and `twitter:card` is `summary_large_image`. X reads the `og:` tags when its own are missing, but other readers and SEO checkers look for both.
 
-A page's own `head` wins, tag by tag. Pages set theirs with `pageMeta({ title, description })` from [`src/lib/share.ts`](src/lib/share.ts). It sets the `og:` and `twitter:` tags, the description, and the `<title>`, which gets " - Digital Queer Collective" after it. Posts also set `og:type` to `article`.
+A page's own `head` wins, tag by tag. Pages set theirs with `pageMeta({ title, description })` from [`src/lib/share.ts`](src/lib/share.ts). It sets the `og:` and `twitter:` tags, the description, and the `<title>`, which gets the site's name after it (`siteTitle`), as in "About - Digital Queer Collective". Posts also set `og:type` to `article`.
 
-**Share cards** are 1200 × 630 PNGs at `/og` plus the page's path: `/og/thoughts/2026` is the card for `/thoughts/2026`. Open one in the browser to see it. The card shows the site's name and host along the top, then the page's breadcrumbs after Home: the last crumb as the title, the ones before it above that. A page built from blocks shows its share card text instead, or its title (see [Pages](#pages)): the home page's says "Building an Infrastructure for Change".
+**Share cards** are 1200 × 630 PNGs at `/og` plus the page's path: `/og/thoughts/2026` is the card for `/thoughts/2026`. Open one in the browser to see it. The card shows the site's name and host along the top, then the page's breadcrumbs after Home: the last crumb as the title, the ones before it above that. A page built from blocks shows its share card text instead, or its title (see [Pages](#pages)): DQC's home page's says "Building an Infrastructure for Change".
 
 - **The text comes from the path, never from the request.** The card matches the path against the router and reads the crumbs its routes set (see [Breadcrumbs](#breadcrumbs)). So nobody can put their own words on a card served from this site. A crumb from the page's data (a post's title, a project's name) is looked up again in `PAGE_LABELS` in [`cards.server.tsx`](src/server/og/cards.server.tsx), from published content only: a draft's card shows its section instead. Paths that aren't pages, the admin pages, the APIs and `/og` itself are a 404.
 - **New pages** get a card from their crumbs. A crumb that's a component also needs its lookup in `PAGE_LABELS`. A page without crumbs gets the site's name. Pages made in the admin get a card from the page (see above). A new route of its own built from a page goes in `PAGE_ROUTES` ([`src/lib/pages.ts`](src/lib/pages.ts)), so its card reads the page too.
@@ -381,7 +433,7 @@ A page's own `head` wins, tag by tag. Pages set theirs with `pageMeta({ title, d
 3. Read the generated SQL, especially for renames, which drizzle-kit may treat as a drop and an add.
 4. Apply it with `docker compose exec app npm run migrate`, or restart the app container.
 
-Data changes that every environment needs, like `content_seed`, go in a migration of their own: `npx drizzle-kit generate --custom --name <name>` makes an empty one to write SQL into. Keep each statement separated with `--> statement-breakpoint`.
+Data changes that every environment needs go in a migration of their own: `npx drizzle-kit generate --custom --name <name>` makes an empty one to write SQL into. Keep each statement separated with `--> statement-breakpoint`. Data that only one site should get, like `content_seed`, checks `current_setting('app.site', true)` in a `DO` block, as the seeds do (see [Sites](#sites)).
 
 drizzle-kit and the production image's migrator (drizzle-orm's own, see [Deploying](#deploying)) record what they've applied in the same table, `drizzle.__drizzle_migrations`, so either can follow the other. The first migration, `20260324232124_odd_titania`, was converted from drizzle-kit 0.31's format with `drizzle-kit up`. Databases that 0.31 migrated recognise it as already applied.
 
@@ -443,6 +495,7 @@ The site runs without the bucket and imgproxy: uploads are switched off and page
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`, `PORT`                                                        | Set by the image (`production`, `3000`)                                                                                     |
 | `DATABASE_URL`                                                            | The production database                                                                                                     |
+| `SITE`                                                                    | `dqc3` for DQC3, which needs its own database and keys (see [Running DQC3](#running-dqc3)). Unset for DQC.                  |
 | `BETTER_AUTH_URL`                                                         | The public origin, e.g. `https://dqc.dev`. Session cookies are marked secure, and the OAuth redirect URI is built, from it. |
 | `BETTER_AUTH_SECRET`                                                      | A long random value, e.g. `openssl rand -base64 32`                                                                         |
 | `DQC_*`                                                                   | The dqc-main sign-in application's client and endpoints. Add `https://<domain>/api/auth/callback/dqc` to its redirect URIs. |

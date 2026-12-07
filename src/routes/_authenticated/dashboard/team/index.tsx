@@ -16,6 +16,7 @@ import {
   type TeamMemberAdminItem,
   TeamMemberItem,
 } from "@/components/TeamMemberItem";
+import { siteTitle } from "@/lib/site";
 import {
   listTeamMembers,
   reorderTeamMembers,
@@ -24,7 +25,7 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard/team/")({
   loader: async () => ({ members: await listTeamMembers() }),
   head: () => ({
-    meta: [{ title: "Team - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Team") }],
   }),
   component: RouteComponent,
 });

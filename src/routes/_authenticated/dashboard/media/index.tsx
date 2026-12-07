@@ -18,6 +18,7 @@ import {
   uploadActivityLabel,
 } from "@/components/media/MediaUploader";
 import { mediaLibrarySearchSchema } from "@/lib/media";
+import { siteTitle } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { getMediaLibrary } from "@/server/functions/media.functions";
 
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/media/")({
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => getMediaLibrary({ data: deps }),
   head: () => ({
-    meta: [{ title: "Media - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Media") }],
   }),
   component: RouteComponent,
 });

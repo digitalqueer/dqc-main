@@ -1,39 +1,36 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import Link from "./Link";
 import Main from "./Main";
 
-const LOGO_ASCII_ART = `
-0000000000000         0000000000000        000000000000
-0000000000000000    00000000000000000   000000000000000000
-0000       0000000000000        0000000000000        000000
-0000          00000000             00000000            00000
-0000           000000               000000              0
-0000           00000                00000
-0000            0000                00000
-0000           00000                00000
-0000           000000               000000              000
-0000          000000000           000000000            00000
-0000        0000000000000       0000   000000        000000
-0000000000000000    00000000000000000000000000000000000000
-0000000000000          00000000000000000   000000000000
-`;
-
+/**
+ * The site's logo, drawn in characters (lib/sites.ts). It's shown at its
+ * usual size per breakpoint, or smaller when the art is too wide for the page
+ * (see .ascii-logo in styles.css).
+ */
 function Logo({
   className,
   ...props
 }: Omit<ComponentProps<"pre">, "children">) {
+  const site = getSite();
+  const columns = Math.max(
+    ...site.logo_ascii_art.split("\n").map((line) => line.length),
+  );
   return (
-    <pre
-      {...props}
-      className={cn(
-        "text-[8px] text-neutral-300 select-none md:text-sm lg:text-base",
-        className,
-      )}
-      title="Digital Queer Collective"
-    >
-      {LOGO_ASCII_ART}
-    </pre>
+    <div className="@container flex w-full justify-center">
+      <pre
+        {...props}
+        className={cn(
+          "ascii-logo text-neutral-300 select-none [--logo-size:8px] md:leading-(--text-sm--line-height) md:[--logo-size:var(--text-sm)] lg:leading-(--text-base--line-height) lg:[--logo-size:var(--text-base)]",
+          className,
+        )}
+        style={{ "--logo-columns": columns } as CSSProperties}
+        title={site.name}
+      >
+        {site.logo_ascii_art}
+      </pre>
+    </div>
   );
 }
 

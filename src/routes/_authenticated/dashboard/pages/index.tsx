@@ -16,12 +16,13 @@ import Link from "@/components/_ui/Link";
 import { LocalTime } from "@/components/_ui/LocalTime";
 import Main from "@/components/_ui/Main";
 import { NewPageForm } from "@/components/forms/NewPageForm";
+import { siteTitle } from "@/lib/site";
 import { listPages } from "@/server/functions/pages.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages/")({
   loader: async () => ({ pages: await listPages() }),
   head: () => ({
-    meta: [{ title: "Pages - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Pages") }],
   }),
   component: RouteComponent,
 });

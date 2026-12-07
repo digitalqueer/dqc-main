@@ -14,6 +14,7 @@ import { PostForm } from "@/components/forms/PostForm";
 import { PostViewLink } from "@/components/PostSummaryItem";
 import { PublishingEditor } from "@/components/rich-text/PublishingEditor";
 import { isPostId, POST_KIND_LABELS, POST_KIND_PATHS } from "@/lib/posts";
+import { siteTitle } from "@/lib/site";
 import {
   getPostEditor,
   publishPost,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/posts/$postId")(
     head: ({ loaderData }) => ({
       meta: [
         {
-          title: `${loaderData?.post.title ?? "Post"} - Digital Queer Collective`,
+          title: siteTitle(loaderData?.post.title ?? "Post"),
         },
       ],
     }),

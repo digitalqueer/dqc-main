@@ -11,7 +11,7 @@ import { TextField } from "@/components/_ui/TextField";
 export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
-/** `useForm` with dqc's field and footer components, e.g. `<field.TextField>`. */
+/** `useForm` with the app's field and footer components, e.g. `<field.TextField>`. */
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     TextField,

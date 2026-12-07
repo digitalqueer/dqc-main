@@ -7,6 +7,7 @@ import {
   type ContactRequestInput,
   contactRequestInputSchema,
 } from "@/lib/contact";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { submitContactRequest } from "@/server/functions/contact.functions";
 import FieldInfo from "../_ui/FieldInfo";
@@ -193,7 +194,8 @@ export function ContactForm({
                 onChange={(e) => field.handleChange(e.target.checked)}
               />
               <label className="block" htmlFor={`${id}__${field.name}`}>
-                Sign up to join DQC's newsletters and future communications
+                Sign up to join {getSite().short_name}'s newsletters and future
+                communications
               </label>
             </div>
             <FieldInfo field={field} />

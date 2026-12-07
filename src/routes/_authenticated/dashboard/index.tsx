@@ -22,6 +22,7 @@ import {
 } from "@/components/ContactRequestItem";
 import { PostSummaryItem } from "@/components/PostSummaryItem";
 import { projectDates } from "@/lib/projects";
+import { getSite, siteTitle } from "@/lib/site";
 import { getContactRequestOverview } from "@/server/functions/contact.functions";
 import { listRecentlyEditedPosts } from "@/server/functions/posts.functions";
 import { listActiveProjects } from "@/server/functions/projects.functions";
@@ -41,13 +42,14 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
     return { requests, recent_posts, active_projects, team };
   },
   head: () => ({
-    meta: [{ title: "Dashboard - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Dashboard") }],
   }),
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { user } = Route.useRouteContext();
+  const { analytics } = getSite();
   const { requests, recent_posts, active_projects, team } =
     Route.useLoaderData();
   const request_actions = useContactRequestActions();
@@ -71,16 +73,18 @@ function RouteComponent() {
           <ImagesIcon strokeWidth={1.5} size={16} aria-hidden />
           <span>Media Library</span>
         </Link>
-        <Link
-          href="https://analytics.dqc.dev/dqc.dev"
-          target="_blank"
-          rel="noreferrer"
-          size="icon"
-          title="View analytics"
-        >
-          <ChartLineIcon strokeWidth={1.5} size={16} aria-hidden />
-          <span className="sr-only">View analytics (opens in a new tab)</span>
-        </Link>
+        {analytics && (
+          <Link
+            href={`${analytics.origin}/${analytics.domain}`}
+            target="_blank"
+            rel="noreferrer"
+            size="icon"
+            title="View analytics"
+          >
+            <ChartLineIcon strokeWidth={1.5} size={16} aria-hidden />
+            <span className="sr-only">View analytics (opens in a new tab)</span>
+          </Link>
+        )}
         <Link to="/" size="icon" title="Return to the site">
           <HomeIcon strokeWidth={1.5} size={16} aria-hidden />
           <span className="sr-only">Return to the site</span>

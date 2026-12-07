@@ -9,6 +9,7 @@ import {
   useContactRequestActions,
 } from "@/components/ContactRequestItem";
 import { contactRequestsSearchSchema } from "@/lib/contact";
+import { siteTitle } from "@/lib/site";
 import { listContactRequests } from "@/server/functions/contact.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/requests/")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/requests/")({
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => listContactRequests({ data: deps }),
   head: () => ({
-    meta: [{ title: "Contact Requests - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Contact Requests") }],
   }),
   component: RouteComponent,
 });

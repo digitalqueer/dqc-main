@@ -14,12 +14,13 @@ import {
   type PostAdminSummary,
   PostSummaryItem,
 } from "@/components/PostSummaryItem";
+import { siteTitle } from "@/lib/site";
 import { listAllPosts } from "@/server/functions/posts.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/posts/")({
   loader: async () => ({ posts: await listAllPosts() }),
   head: () => ({
-    meta: [{ title: "Thoughts & Statements - Digital Queer Collective" }],
+    meta: [{ title: siteTitle("Thoughts & Statements") }],
   }),
   component: RouteComponent,
 });

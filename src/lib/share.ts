@@ -2,16 +2,10 @@
 // read (Open Graph), and X's `twitter:` versions of the main ones. The root
 // route sets the defaults for every page, including a generated card as the
 // image (see server/og/cards.server.tsx); a page's own tags win over them,
-// tag by tag.
+// tag by tag. The site's name, title and description come from its profile
+// (lib/sites.ts).
 
-export const SITE_NAME = "Digital Queer Collective";
-
-/** The home page's title, and every page's until it sets its own. */
-export const SITE_TITLE = `${SITE_NAME} - Social Enterprise`;
-
-/** Every page's description until it sets its own (the home page's lede). */
-export const SITE_DESCRIPTION =
-  "The Digital Queer Collective [DQC] is a community of 2SLGBTQIA+ technologists and policy strategists dedicated to creating innovative software that celebrates inclusivity, creativity, and user diversity.";
+import { siteTitle } from "./site";
 
 /** The size of the generated cards. */
 export const SHARE_IMAGE_WIDTH = 1200;
@@ -69,7 +63,7 @@ export function pageMeta({
 }) {
   return [
     ...(title
-      ? [{ title: `${title} - ${SITE_NAME}` }, ...previewMeta("title", title)]
+      ? [{ title: siteTitle(title) }, ...previewMeta("title", title)]
       : []),
     ...(description
       ? [
