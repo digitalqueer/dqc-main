@@ -1,5 +1,4 @@
 import { ClientOnly } from "@tanstack/react-router";
-import { EyeIcon, EyeOffIcon, SaveIcon, SendIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
   hasRichTextContent,
@@ -7,10 +6,9 @@ import {
   type PublishStatus,
   type RichTextDocument,
 } from "@/lib/rich-text";
-import { useConfirm } from "../_ui/AlertDialog";
-import Button from "../_ui/Button";
-import { LocalTime } from "../_ui/LocalTime";
 import { useToast } from "../_ui/Toast";
+import { PublishingHeader } from "../publishing/PublishingHeader";
+import { usePublishActions } from "../publishing/usePublishActions";
 import {
   type MediaViewStore,
   useCreateMediaViewStore,
@@ -25,8 +23,6 @@ import {
   useSaveShortcut,
   useUnsavedChangesGuard,
 } from "./useRichTextDocument";
-
-type Action = "save" | "publish" | "unpublish";
 
 /** The draft as it will look published, with images from the editor's store. */
 function DraftPreview({
@@ -46,33 +42,6 @@ function DraftPreview({
       heading_shift={heading_shift}
       className={RICH_TEXT_PROSE}
     />
-  );
-}
-
-function StatusLine({
-  status,
-  is_dirty,
-}: {
-  status: PublishStatus;
-  is_dirty: boolean;
-}) {
-  return (
-    <p className="text-sm opacity-80">
-      {status.isPublished && status.publishedAt ? (
-        <>
-          Published <LocalTime date={status.publishedAt} />
-        </>
-      ) : (
-        "Not published"
-      )}
-      {status.hasUnpublishedChanges && status.draftUpdatedAt && (
-        <>
-          {" · "}Draft saved <LocalTime date={status.draftUpdatedAt} />
-          {status.isPublished && " (not published yet)"}
-        </>
-      )}
-      {is_dirty && " · Unsaved changes"}
-    </p>
   );
 }
 
@@ -118,24 +87,29 @@ export function PublishingEditor({
   publish,
   unpublish,
   unpublish_confirmation,
-  actions,
+  actions: extra_actions,
   editor_label,
   placeholder,
   heading_shift,
 }: PublishingEditorProps) {
   const toast = useToast();
-  const confirm = useConfirm();
-  const [pending, set_pending] = useState<Action | null>(null);
   const [is_previewing, set_is_previewing] = useState(false);
   const draft = useRichTextDocument();
   const { is_dirty } = draft;
   // Shared by the editor and the preview, so images aren't looked up twice.
   const media_store = useCreateMediaViewStore();
-  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
+  const actions = usePublishActions({
+    noun,
+    on_status_change,
+    save_draft,
+    publish,
+    unpublish,
+    unpublish_confirmation,
+  });
 
   const write = async (action: "save" | "publish") => {
     const snapshot = draft.get_snapshot();
-    if (!snapshot || pending) return;
+    if (!snapshot || actions.pending) return;
     if (action === "save" && draft.is_saved(snapshot)) return;
     if (action === "publish" && !hasRichTextContent(snapshot.document)) {
       toast.danger({
@@ -152,47 +126,8 @@ export function PublishingEditor({
       });
       return;
     }
-
-    set_pending(action);
-    try {
-      const mutation = action === "save" ? save_draft : publish;
-      on_status_change(await mutation(snapshot.document));
+    if (await actions.write(action, snapshot.document)) {
       draft.mark_saved(snapshot);
-      toast.success({
-        title: action === "save" ? "Draft saved" : `${Noun} published`,
-      });
-    } catch (error) {
-      toast.danger({
-        title:
-          action === "save"
-            ? "Couldn't save the draft"
-            : `Couldn't publish the ${noun}`,
-        description: error instanceof Error ? error.message : undefined,
-      });
-    } finally {
-      set_pending(null);
-    }
-  };
-
-  const take_down = async () => {
-    if (pending) return;
-    const confirmed = await confirm({
-      ...unpublish_confirmation,
-      confirm_label: "Unpublish",
-      is_destructive: true,
-    });
-    if (!confirmed) return;
-    set_pending("unpublish");
-    try {
-      on_status_change(await unpublish());
-      toast.success({ title: `${Noun} unpublished` });
-    } catch (error) {
-      toast.danger({
-        title: `Couldn't unpublish the ${noun}`,
-        description: error instanceof Error ? error.message : undefined,
-      });
-    } finally {
-      set_pending(null);
     }
   };
 
@@ -201,60 +136,22 @@ export function PublishingEditor({
 
   // Read on each render; toggling preview re-renders with the latest document.
   const preview = is_previewing ? draft.get_snapshot() : null;
-  const is_up_to_date =
-    status.isPublished && !is_dirty && !status.hasUnpublishedChanges;
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-2xl font-bold">{title}</h2>
-          <StatusLine status={status} is_dirty={is_dirty} />
-          {details}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            aria-pressed={is_previewing}
-            onClick={() => set_is_previewing((previewing) => !previewing)}
-          >
-            {is_previewing ? (
-              <EyeOffIcon strokeWidth={1.5} size={16} aria-hidden />
-            ) : (
-              <EyeIcon strokeWidth={1.5} size={16} aria-hidden />
-            )}
-            {is_previewing ? "Keep writing" : "Preview"}
-          </Button>
-          <Button
-            onClick={() => write("save")}
-            disabled={!is_dirty || pending !== null}
-            loading={pending === "save"}
-            aria-keyshortcuts="Meta+S Control+S"
-          >
-            <SaveIcon strokeWidth={1.5} size={16} aria-hidden />
-            Save draft
-          </Button>
-          <Button
-            variant="success"
-            onClick={() => write("publish")}
-            disabled={is_up_to_date || pending !== null}
-            loading={pending === "publish"}
-          >
-            <SendIcon strokeWidth={1.5} size={16} aria-hidden />
-            {status.isPublished ? "Publish changes" : "Publish"}
-          </Button>
-          {status.isPublished && (
-            <Button
-              variant="warning"
-              onClick={take_down}
-              disabled={pending !== null}
-              loading={pending === "unpublish"}
-            >
-              Unpublish
-            </Button>
-          )}
-          {actions}
-        </div>
-      </div>
+      <PublishingHeader
+        title={title}
+        details={details}
+        status={status}
+        is_dirty={is_dirty}
+        pending={actions.pending}
+        is_previewing={is_previewing}
+        on_preview_toggle={() => set_is_previewing((previewing) => !previewing)}
+        on_save={() => write("save")}
+        on_publish={() => write("publish")}
+        on_unpublish={actions.take_down}
+        actions={extra_actions}
+      />
       <ClientOnly
         fallback={
           <div

@@ -18,6 +18,7 @@ import {
   shareImageMeta,
   withoutTrailingSlash,
 } from "@/lib/share";
+import { getMenu } from "@/server/functions/menu.functions";
 import { getSiteOrigin } from "@/server/functions/site.functions";
 import appCss from "../styles/styles.css?url";
 
@@ -87,8 +88,9 @@ export const Route = createRootRoute({
     };
   },
   shellComponent: RootDocument,
-  // Nothing here changes while the site is open, so it's loaded once rather
-  // than on every navigation (the origin is a server call).
+  // Loaded once rather than on every navigation (both are server calls). A
+  // visitor sees a menu change on their next visit; the admin's Menu page
+  // reloads it after saving.
   staleTime: Infinity,
   loader: async () => {
     const options = [
@@ -102,12 +104,13 @@ export const Route = createRootRoute({
       "dqc",
     ];
     const initialOptionIndex = Math.floor(Math.random() * options.length);
-    return { options, initialOptionIndex, origin: await getSiteOrigin() };
+    const [origin, menu] = await Promise.all([getSiteOrigin(), getMenu()]);
+    return { options, initialOptionIndex, origin, menu };
   },
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const { options, initialOptionIndex } = Route.useLoaderData();
+  const { options, initialOptionIndex, menu } = Route.useLoaderData();
   const [titleOption, setTitleOption] = useState(initialOptionIndex);
 
   const title = useMemo(() => {
@@ -124,7 +127,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body className="root flex min-h-dvh flex-col bg-neutral-900 text-neutral-100">
-        <Header title={title} onTitleRandomize={handleTitleRandomize} />
+        <Header
+          title={title}
+          onTitleRandomize={handleTitleRandomize}
+          menu={menu}
+        />
         <ToastProvider placement="top">{children}</ToastProvider>
         <Footer />
         {Devtools && (

@@ -5,13 +5,16 @@
 // endpoint can't be used to put arbitrary words on the site's cards. It's the
 // page's breadcrumbs: the labels routes set in `staticData.breadcrumb`, with
 // the labels that depend on the page (a post's title, ...) looked up here
-// from published content only.
-import type { getRouter } from "@/router";
+// from published content only. A page built from blocks (/, /about, /{slug})
+// says its share card text, or its title.
+import { pagePathForRoute } from "../../lib/pages";
 import { SITE_NAME } from "../../lib/share";
 import { db } from "../database/index.server";
 import { etagFor, matchesEtag, resolveSiteOrigin } from "../http.server";
+import { PagesRepository } from "../repositories/pages.repository.server";
 import { PostsRepository } from "../repositories/posts.repository.server";
 import { ProjectsRepository } from "../repositories/projects.repository.server";
+import { matchRoutes } from "../routes.server";
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -30,9 +33,6 @@ const DESIGN_VERSION = 1;
 
 /** Crawlers fetch a card once per share; let them and the CDN reuse it a day. */
 const CARD_CACHE_CONTROL = "public, max-age=86400";
-
-/** The home page's card (and any page's without crumbs): its first heading. */
-const HOME_TITLE = "Building an Infrastructure for Change";
 
 /** Routes that never get a card: the admin pages, the APIs, and the cards. */
 const NO_CARD_ROUTE_PREFIXES = ["/_authenticated", "/api", "/og"];
@@ -62,19 +62,10 @@ const PAGE_LABELS: Record<
     (await new PostsRepository(db).getPublishedPost("statement", slug))?.title,
 };
 
-type Router = ReturnType<typeof getRouter>;
-let router: Promise<Router> | null = null;
-
 /**
- * The app's routes that `path` matches, root first. The router is imported
- * lazily, since it imports every route (this module's own route included).
+ * The page's crumbs after Home, and its route's id and params, or null when
+ * the path has no card.
  */
-async function matchRoutes(path: string) {
-  router ??= import("@/router").then((module) => module.getRouter());
-  return (await router).getMatchedRoutes(path);
-}
-
-/** The page's crumbs after Home, or null when the path has no card. */
 async function crumbsFor(path: string) {
   const [routes, params, found] = await matchRoutes(path);
   // No page there, or a server route (an API, a feed, this one). The match
@@ -94,7 +85,7 @@ async function crumbsFor(path: string) {
       typeof crumb === "string" ? crumb : await PAGE_LABELS[route.id]?.(params);
     if (label) crumbs.push(label);
   }
-  return crumbs;
+  return { crumbs, route_id: found.id, params };
 }
 
 /** What the card for `path` says, or null when it has none. */
@@ -102,14 +93,22 @@ export async function shareCardContent(
   path: string,
   request_url: string,
 ): Promise<ShareCardContent | null> {
-  const crumbs = await crumbsFor(path);
-  if (!crumbs) return null;
+  const found = await crumbsFor(path);
+  if (!found) return null;
+  const { crumbs, route_id, params } = found;
   const brand = SITE_NAME;
   const host = new URL(resolveSiteOrigin(request_url)).host;
-  const title = crumbs.at(-1);
-  if (title === undefined) {
-    return { brand, host, section: [], title: HOME_TITLE };
+
+  // Pages built from blocks are top level, so there's no section above them.
+  const page_path = pagePathForRoute(route_id, params);
+  if (page_path !== undefined) {
+    const page = await new PagesRepository(db).getPublishedPage(page_path);
+    // Unpublished, the page is a 404, so it has no card either.
+    if (!page) return null;
+    return { brand, host, section: [], title: page.shareTitle ?? page.title };
   }
+
+  const title = crumbs.at(-1) ?? brand;
   return { brand, host, section: crumbs.slice(0, -1), title };
 }
 

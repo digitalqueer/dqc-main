@@ -6,7 +6,7 @@ import { ContactForm } from "../forms/ContactForm";
 
 interface ContactDialogProps {
   children: ReactNode;
-  /** From getContactForm; null while Turnstile isn't configured. */
+  /** From the page's data (loadPageData); null while Turnstile isn't configured. */
   turnstileSiteKey: string | null;
 }
 

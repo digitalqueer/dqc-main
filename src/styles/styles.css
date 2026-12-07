@@ -65,3 +65,10 @@ h6 {
 .rich-text :where(code)::after {
   content: none;
 }
+
+/* Page blocks (components/page-builder): a links block sets the space above
+   and below it (my-5), so a text block right after it starts flush rather
+   than adding its first heading's margin on top. */
+.link-ribbon + .rich-text > :first-child {
+  margin-top: 0;
+}

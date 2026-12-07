@@ -14,6 +14,7 @@ The app follows the same structure as [devsharpe](https://github.com/devinsharpe
 - [Contact form](#contact-form)
 - [Admin pages](#admin-pages)
 - [Content](#content)
+- [Pages](#pages)
 - [Migrations](#migrations)
 - [Deploying](#deploying)
 
@@ -113,14 +114,17 @@ See [`.env.example`](.env.example) for every variable, with comments. Server cod
     ├── routes/               File-based routes: pages and server routes
     │   ├── __root.tsx        Document shell, header/footer, <head>
     │   ├── _authenticated.tsx  Sign-in guard for the admin pages
-    │   ├── _authenticated/   Admin: /dashboard and its requests, posts, projects, team and media pages
+    │   ├── _authenticated/   Admin: /dashboard and its requests, pages, posts, projects, team and media pages
     │   ├── thoughts/, statements/, projects/  Published content (see Content)
+    │   ├── $slug.tsx         Pages made in the admin, at /{slug} (see Pages)
     │   ├── og/               Server route: share cards (/og/*)
     │   ├── rss[.]xml.ts      Server route: the RSS feed of thoughts (/rss.xml)
     │   └── api/              Server routes: auth, health
     ├── components/           _ui/ holds the primitives (Button, Dialog, AlertDialog, Toast, form fields, …)
     │   ├── forms/            Admin forms, built with useAppForm (src/forms/context.form.ts)
     │   ├── media/            The media library: tiles, uploader, details dialog, picker
+    │   ├── page-builder/     Pages built from blocks: the public renderer, its blocks, and the editor (see Pages)
+    │   ├── publishing/       The Save draft / Publish header and actions both editors share
     │   └── rich-text/        The Lexical editor, its toolbar and image blocks, and the renderer for published pages
     ├── lib/                  Client-safe: constants, Zod schemas, pure helpers
     ├── server/               Server-only code
@@ -131,6 +135,7 @@ See [`.env.example`](.env.example) for every variable, with comments. Server cod
     │   ├── media/            The bucket, imgproxy URLs, and media as pages see it
     │   ├── og/               Share cards: the design, drawing, responses
     │   ├── feed.server.ts    The RSS feed; rich-text-html.server.ts renders its content
+    │   ├── page-data.server.ts  What a page's blocks show besides their own fields (team, projects, images)
     │   ├── http.server.ts    The public origin and ETags, for the server routes
     │   ├── auth.server.ts    Better Auth instance
     │   ├── resend.server.ts  Adds people who opt in to Resend's contacts
@@ -197,12 +202,12 @@ function Breadcrumb(): string {
 The contact form is the first feature built on this pattern, so it's a good one to copy from:
 
 - **Schemas** live in [`src/lib/contact.ts`](src/lib/contact.ts), shared by the form and the server functions.
-- **Server functions** are in [`contact.functions.ts`](src/server/functions/contact.functions.ts). The public ones are `getContactForm` (the home page's loader, which hands out the Turnstile site key) and `submitContactRequest`. The admin ones list requests, mark them read or new, and delete them.
+- **Server functions** are in [`contact.functions.ts`](src/server/functions/contact.functions.ts). The public one is `submitContactRequest`. The Turnstile site key reaches the page with a page's data: [`page-data.server.ts`](src/server/page-data.server.ts) reads it for a Buttons block with a contact button (see [Pages](#pages)). The admin ones list requests, mark them read or new, and delete them.
 - **Middleware and repository:** [`contact.middleware.ts`](src/server/middleware/contact.middleware.ts) puts a [`ContactRequestRepository`](src/server/repositories/contact-request.repository.server.ts) in `context`.
 
 Sending a message:
 
-1. The [`Turnstile`](src/components/Turnstile.tsx) widget loads Cloudflare's script when the form renders, then hands the form a token. The form lives on the home page, inside a closed dialog, so only the home page loads the script.
+1. The [`Turnstile`](src/components/Turnstile.tsx) widget loads Cloudflare's script when the form renders, then hands the form a token. The form lives inside a closed dialog, on pages with a contact button (the home page's "Looking to Connect?"), so only those pages load the script.
 2. `submitContactRequest` checks the token with [`turnstile.server.ts`](src/server/turnstile.server.ts). It answers 400 if Cloudflare rejects the token, and 503 if Cloudflare can't be reached. The form resets the widget after every attempt, since each token works only once.
 3. If the person opted in, [`resend.server.ts`](src/server/resend.server.ts) adds them to Resend's contacts.
 4. The message is saved. It's saved even when the Resend step fails: the failure is logged, and the request is stored with consent but no `communications_id`.
@@ -215,6 +220,8 @@ Everything under `src/routes/_authenticated/` needs a session (see [Authenticati
 
 - **`/dashboard`:** the three newest contact requests, the three most recently edited posts, the first three active projects, and the team.
 - **`/dashboard/requests`:** the inbox. New requests come first, then read ones 20 to a page. Each can be answered by email, marked read or new, or deleted.
+- **`/dashboard/pages`:** the pages built from blocks (see [Pages](#pages)), and a new page with the + button. **`/dashboard/pages/$pageId`** edits a page's blocks, and its title, slug, description and share card text under Details, where a page can also be deleted.
+- **`/dashboard/menu`:** the header's menu (see [The menu](#the-menu)).
 - **`/dashboard/posts`:** thoughts and statements, drafts first. New posts start as drafts; **`/dashboard/posts/$postId`** is where they're written and published.
 - **`/dashboard/projects`:** active and past projects, each in the order it's listed on the site (drag a row's handle, or focus it and use the arrow keys). **`/dashboard/projects/$projectId`** writes the project's page.
 - **`/dashboard/team`:** the people on the About page, in order, the same way. **`/dashboard/team/$memberId`** writes their bio.
@@ -231,14 +238,15 @@ New admin pages set their crumb (see [Breadcrumbs](#breadcrumbs)). After a chang
 
 ## Content
 
-Thoughts, statements, projects and the team's bios live in Postgres and are edited from the admin pages. Nothing on the public pages is written into the code any more.
+Thoughts, statements, projects, the team's bios, the site's pages and its menu live in Postgres and are edited from the admin pages.
 
-| Content    | Table                       | Public page                                                                               |
-| ---------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| Thoughts   | `post` (`kind` `thought`)   | Listed on `/thoughts`, each at `/thoughts/$slug`                                          |
-| Statements | `post` (`kind` `statement`) | Each at `/statements/$slug` (not listed; link to them, e.g. from About)                   |
-| Projects   | `project`, `project_page`   | Listed on `/projects` (and the first three active ones on `/`), page at `/projects/$slug` |
-| Team       | `team_member`               | "Our Team" on `/about`                                                                    |
+| Content    | Table                       | Public page                                                                             |
+| ---------- | --------------------------- | --------------------------------------------------------------------------------------- |
+| Thoughts   | `post` (`kind` `thought`)   | Listed on `/thoughts`, each at `/thoughts/$slug`                                        |
+| Statements | `post` (`kind` `statement`) | Each at `/statements/$slug` (not listed; link to them, e.g. from About)                 |
+| Projects   | `project`, `project_page`   | Listed on `/projects` (and the first few active ones on `/`), page at `/projects/$slug` |
+| Team       | `team_member`               | "Our Team" on `/about`                                                                  |
+| Pages      | `page`, `menu_item`         | `/`, `/about` and `/{slug}`, built from blocks, and the menu (see [Pages](#pages))      |
 
 **Drafts and publishing.** Each piece of rich text has a draft and a published copy (`draft_content` and `published_content`). Saving (⌘/Ctrl+S) only changes the draft; Publish copies it to the live page in the same write, and Unpublish takes the page down but keeps the draft. Public server functions only ever read the published copy, so a draft is never sent to a visitor. A post's date (`published_at`) is set the first time it's published; publishing changes later sets `revised_at`, and its page shows "Updated" from a different day on. A project without a published page is still listed on `/projects`, just without a link; its `/projects/$slug` is a 404. Someone on the team appears on `/about` once their bio is published.
 
@@ -249,6 +257,61 @@ Thoughts, statements, projects and the team's bios live in Postgres and are edit
 **Slugs** follow the title (or name) as you type until you change them by hand. A post's slug and kind can change, which changes its URL; a published post warns about that. A project's slug is its id, fixed once it's created.
 
 The content that was written into the pages before (the 2026 thought, the three statements as empty drafts, the Trans Formations Data Archive and its page, and both bios) moved into these tables in the `content_seed` migration, so a new database starts with it. Edit it from the admin pages, not by changing that migration.
+
+## Pages
+
+The site's main pages are built from blocks in the admin rather than written into their routes. `/` and `/about` have routes of their own; every other page is made in the admin (Pages → +) and served at `/{slug}` by [`$slug.tsx`](src/routes/$slug.tsx). A page is a row in `page`, found by its path, and its content is an ordered list of blocks:
+
+```json
+{ "blocks": [
+  { "id": "…", "type": "definition", "word": "Queer", "pronunciation": "kwir", … },
+  { "id": "…", "type": "rich_text", "content": { "root": { … } } },
+  { "id": "…", "type": "team_list", "heading": "Our Team", "anchor": "our-team" }
+] }
+```
+
+| Block (admin name)        | Fields                                                            | Shows                                                                                     |
+| ------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `rich_text` (Text)        | A Lexical document (see [Content](#content))                      | Headings, paragraphs, lists, links, images                                                |
+| `lede` (Intro)            | Text                                                              | A large opening statement; the page's h2 when it's the first block                        |
+| `definition`              | Word, pronunciation, part of speech, definition, an optional link | The bordered definition box ([`Definition`](src/components/_ui/Definition.tsx))           |
+| `actions` (Buttons)       | Up to 4 buttons: a label, and a link or "Open the contact form"   | A row of buttons; a contact button opens the contact form in a dialog                     |
+| `link_ribbon` (Links)     | Up to 6 links: a label, a link and an icon (Bluesky, Ko-fi, …)    | A row of links with icons, e.g. social and donation links                                 |
+| `project_list` (Projects) | Heading, how many (up to 12)                                      | The first active projects, in the Projects page's order; the heading links to `/projects` |
+| `team_list` (Team)        | Heading, anchor                                                   | Everyone with a published bio, in the Team page's order                                   |
+
+Links in blocks take a path on this site (`/about`, `/about#our-team`) or a full `http(s)` or `mailto:` URL; other sites' links open in a new tab.
+
+**Drafts and publishing** work as they do for posts: the page editor saves the whole block list as the draft, and Publish copies it to `published_content`. A new page starts as an empty draft, and its address is a 404 until it's published. Details are live as soon as they're saved:
+
+- **Title:** the page's name in the admin, its browser title, its crumb and its hidden h2 (when an Intro block opens the page, that's the h2 instead). The home page keeps the site's own browser title.
+- **Slug:** the page's address, `/{slug}`. It follows the title as you type a new page's, until you change it by hand. Changing a live page's slug breaks links to the old address; the menu follows it.
+- **Description:** for search results and link previews. Blank falls back to the site's.
+- **Share card text:** the large text on the page's [share card](#link-previews). Blank falls back to the title.
+
+**`/` and `/about` stay put.** They're in `PAGE_ROUTES` ([`src/lib/pages.ts`](src/lib/pages.ts)), and their routes would 404 without them, so they can't be unpublished, moved or deleted. Other pages can be unpublished (the draft is kept) and deleted.
+
+**A page can't take an address the site uses.** Every other route wins over `/$slug`, so a page there would never show. `RESERVED_PAGE_SLUGS` lists the top-level paths for the form, and the server also matches a new path against the router ([`routes.server.ts`](src/server/routes.server.ts)), so a route added later is covered even before the list is updated.
+
+**How a block is put together.** Each block type has:
+
+1. A Zod schema in [`src/lib/pages.ts`](src/lib/pages.ts), part of `pageBlockSchema`, with its label, its "Add block" description and its empty value (`newPageBlock`). Block text is stored exactly as typed and trimmed when it's shown.
+2. A public component in [`components/page-builder/blocks/`](src/components/page-builder/blocks), rendered by [`PageBlocks`](src/components/page-builder/PageBlocks.tsx) inside the page's `<Prose>`. Public pages import these, so they must not import the editor.
+3. Its fields in [`components/page-builder/fields/`](src/components/page-builder/fields), a `useBlockForm` form validated by the same schema. Every change goes straight to the page editor's draft.
+4. Data it needs beyond its own fields, if any, loaded in [`page-data.server.ts`](src/server/page-data.server.ts). The page's loader makes one server call for everything, so the page renders on the server as before.
+
+Stored blocks are checked against today's schemas when they're read (`readPageBlocks`), and a block that no longer fits one is left out instead of breaking the page. Saves are checked by the same schemas on the server.
+
+### The menu
+
+The header's menu button lists the rows in `menu_item`, in order, edited at `/dashboard/menu`. Each item links to a page or to another link, with an icon:
+
+- **A page:** the item follows it. It uses the page's path and its title (unless the item has a label of its own), and it's shown only while the page is published. Deleting the page takes it out of the menu (`on delete cascade`).
+- **Another link:** a label and a URL, for the site's sections (`/thoughts`, `/projects`) or another site, which opens in a new tab.
+
+Saving replaces the whole menu, and it's live straight away. The root route loads it once per visit (`getMenu`, in its loader), so visitors see a change on their next page load; the Menu page reloads it after saving. An empty menu hides the button.
+
+The home and About pages and the menu (Thoughts, Projects, About) moved into these tables in the `pages_seed` migration, published as they were. Edit them from the admin, not by changing that migration.
 
 ## Media
 
@@ -292,10 +355,10 @@ When a page is shared in Slack, iMessage, Bluesky and the like, the preview come
 
 A page's own `head` wins, tag by tag. Pages set theirs with `pageMeta({ title, description })` from [`src/lib/share.ts`](src/lib/share.ts). It sets the `og:` and `twitter:` tags, the description, and the `<title>`, which gets " - Digital Queer Collective" after it. Posts also set `og:type` to `article`.
 
-**Share cards** are 1200 × 630 PNGs at `/og` plus the page's path: `/og/thoughts/2026` is the card for `/thoughts/2026`. Open one in the browser to see it. The card shows the site's name and host along the top, then the page's breadcrumbs after Home: the last crumb as the title, the ones before it above that. The home page's card says "Building an Infrastructure for Change".
+**Share cards** are 1200 × 630 PNGs at `/og` plus the page's path: `/og/thoughts/2026` is the card for `/thoughts/2026`. Open one in the browser to see it. The card shows the site's name and host along the top, then the page's breadcrumbs after Home: the last crumb as the title, the ones before it above that. A page built from blocks shows its share card text instead, or its title (see [Pages](#pages)): the home page's says "Building an Infrastructure for Change".
 
 - **The text comes from the path, never from the request.** The card matches the path against the router and reads the crumbs its routes set (see [Breadcrumbs](#breadcrumbs)). So nobody can put their own words on a card served from this site. A crumb from the page's data (a post's title, a project's name) is looked up again in `PAGE_LABELS` in [`cards.server.tsx`](src/server/og/cards.server.tsx), from published content only: a draft's card shows its section instead. Paths that aren't pages, the admin pages, the APIs and `/og` itself are a 404.
-- **New pages** get a card from their crumbs. A crumb that's a component also needs its lookup in `PAGE_LABELS`. A page without crumbs gets the home page's card.
+- **New pages** get a card from their crumbs. A crumb that's a component also needs its lookup in `PAGE_LABELS`. A page without crumbs gets the site's name. Pages made in the admin get a card from the page (see above). A new route of its own built from a page goes in `PAGE_ROUTES` ([`src/lib/pages.ts`](src/lib/pages.ts)), so its card reads the page too.
 - **The design** is in [`designs.server.tsx`](src/server/og/designs.server.tsx): a satori element tree with inline styles and flexbox, not a page component. Bump `DESIGN_VERSION` in `cards.server.tsx` when you change it, so its `ETag` changes. The text is drawn with Nudica, the site's own font, and it's the only font: text in a script Nudica doesn't cover won't show.
 - **Caching.** Cards are cached for a day, with an `ETag`. Each process also keeps the last 100 cards it drew, so a card is usually drawn once. Drawing one takes about 15 ms, plus about 100 ms for the first after a start.
 

@@ -23,7 +23,7 @@ const EMPTY: ContactRequestInput = {
 interface ContactFormProps
   extends Omit<ComponentProps<"form">, "id" | "onSubmit"> {
   id: string;
-  /** From getContactForm; null while Turnstile isn't configured. */
+  /** From the page's data (loadPageData); null while Turnstile isn't configured. */
   turnstileSiteKey: string | null;
   /** Called once the message is saved, e.g. to close the dialog. */
   onSent?: () => void;

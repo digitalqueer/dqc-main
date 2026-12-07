@@ -10,7 +10,6 @@ import {
   contactRequestsSearchSchema,
   contactSubmissionSchema,
 } from "@/lib/contact";
-import { getServerEnv } from "@/server/env.server";
 import { ensure_auth_middleware } from "@/server/middleware/auth.middleware";
 import { contact_middleware } from "@/server/middleware/contact.middleware";
 import { createMailingContact } from "@/server/resend.server";
@@ -21,18 +20,6 @@ import {
 
 /** New requests listed on /dashboard/requests; past this, the count says how many more. */
 const UNREAD_LIST_LIMIT = 100;
-
-/**
- * Public: the Turnstile site key for the contact form, or null while the form
- * is off. Read when the server runs (not built into the client), so the image
- * can be built without any of the site's settings.
- */
-export const getContactForm = createServerFn({ method: "GET" }).handler(() => {
-  const is_set_up = missingTurnstileConfig().length === 0;
-  return {
-    turnstile_site_key: is_set_up ? getServerEnv().turnstile.siteKey : null,
-  };
-});
 
 /**
  * Public: the contact form. Saves the message once Turnstile vouches for the

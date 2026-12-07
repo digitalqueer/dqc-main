@@ -7,7 +7,9 @@ import {
   HomeIcon,
   ImagesIcon,
   InboxIcon,
+  LayoutTemplateIcon,
   MailIcon,
+  MenuIcon,
   RssIcon,
   UsersIcon,
 } from "lucide-react";
@@ -57,6 +59,14 @@ function RouteComponent() {
         className="flex w-full flex-wrap items-center gap-2"
       >
         <h2 className="mr-auto text-2xl font-semibold">Dashboard</h2>
+        <Link to="/dashboard/pages">
+          <LayoutTemplateIcon strokeWidth={1.5} size={16} aria-hidden />
+          <span>Pages</span>
+        </Link>
+        <Link to="/dashboard/menu">
+          <MenuIcon strokeWidth={1.5} size={16} aria-hidden />
+          <span>Menu</span>
+        </Link>
         <Link to="/dashboard/media">
           <ImagesIcon strokeWidth={1.5} size={16} aria-hidden />
           <span>Media Library</span>
