@@ -129,12 +129,22 @@ A migration runs once per database, so set `SITE` before a new DQC3 database is 
 
 DQC3 runs the same image as a second application in Dokploy (see [Deploying](#deploying)), with:
 
-- **its own Postgres database and bucket**, never DQC's, since the content tables have no site column
+- **its own Postgres database**, never DQC's, since the content tables have no site column
+- **its own bucket**. Both sites save uploads under `media/`, and `S3_CORS_ORIGINS` replaces a bucket's CORS rules with its own domain's, so a shared bucket would mix the two sites' files and break one site's uploads.
 - **`SITE=dqc3`**, and its own `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `SITE_URL`
 - **sign-in through DQC's service**: its own application there (the `DQC_*` client and endpoints), with `https://<DQC3's domain>/api/auth/callback/dqc` in its redirect URIs. The login button still says "Sign In with DQC", since it's DQC's service.
 - **Turnstile keys** for a widget with DQC3's domain in its hostnames
 - **its own Resend key**, so people who opt in join DQC3's contacts, not DQC's
 - **`S3_CORS_ORIGINS`** with DQC3's domain
+- **imgproxy**: DQC's can serve both sites (see below)
+
+**Sharing DQC's imgproxy.** One imgproxy can serve both sites if both buckets are on the same S3 service, since it has one `IMGPROXY_S3_ENDPOINT` and one set of credentials. On imgproxy:
+
+- Add DQC3's bucket to `IMGPROXY_ALLOWED_SOURCES`, comma-separated and each with its trailing slash: `s3://<DQC's bucket>/,s3://<DQC3's bucket>/`. If `IMGPROXY_S3_ALLOWED_BUCKETS` is set, add it there too: `<DQC's bucket>,<DQC3's bucket>`.
+- Give its S3 credentials read access to DQC3's bucket.
+- DQC3's deploy can use DQC's `IMGPROXY_KEY` and `IMGPROXY_SALT`. To rotate them separately, give it a pair of its own and list both pairs on imgproxy, in the same order: `IMGPROXY_KEY=<DQC's key>,<DQC3's key>`, and the same for `IMGPROXY_SALT`.
+
+On DQC3's deploy, set `IMGPROXY_URL` to the same imgproxy and `S3_BUCKET` to DQC3's bucket. Leave `IMGPROXY_SOURCE_PREFIX` unset, so its image URLs read from `s3://<DQC3's bucket>/`. If DQC's deploy sets `IMGPROXY_SOURCE_PREFIX`, don't copy it across: DQC3 would ask for images from DQC's bucket.
 
 To try it locally, create a second database next to the first and migrate it as DQC3:
 
@@ -485,7 +495,7 @@ Building from the repository in Dokploy (the **Dockerfile** build type) also wor
 
 - **Postgres**. Development uses version 18.
 - **An S3-compatible bucket**, kept private. Browsers upload straight to it with presigned URLs, so it must be reachable from the browser at `S3_PUBLIC_ENDPOINT` (when that differs from `S3_ENDPOINT`). It also needs a CORS rule allowing `PUT` from the site, set by `S3_CORS_ORIGINS` or by hand.
-- **imgproxy**, reachable from the browser at `IMGPROXY_URL`, since pages load images from it. It must use the same key and salt as the app and be able to read the bucket. The `imgproxy` service in [`compose.yaml`](compose.yaml) shows the settings it needs: `IMGPROXY_USE_S3`, the S3 endpoint and credentials, and `IMGPROXY_ALLOWED_SOURCES`.
+- **imgproxy**, reachable from the browser at `IMGPROXY_URL`, since pages load images from it. It must use the same key and salt as the app and be able to read the bucket. One imgproxy can serve DQC and DQC3 (see [Running DQC3](#running-dqc3)). The `imgproxy` service in [`compose.yaml`](compose.yaml) shows the settings it needs: `IMGPROXY_USE_S3`, the S3 endpoint and credentials, and `IMGPROXY_ALLOWED_SOURCES`.
 
 The site runs without the bucket and imgproxy: uploads are switched off and pages leave images out.
 
