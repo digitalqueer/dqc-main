@@ -1,0 +1,49 @@
+# The workspace: the apps (deployed) and the packages they share. Run a
+# package's script from the root with `pnpm --filter <name> <script>`.
+packages:
+  - apps/*
+  - packages/*
+
+# Dependencies' install scripts: pnpm runs none until they're listed here, and
+# stops the install while one is unreviewed. esbuild's only checks its binary,
+# which the platform packages already provide (npm skipped it too).
+allowBuilds:
+  esbuild: false
+
+# Every package is also linked into the root node_modules, as npm would place
+# it. TanStack Start's server build needs this: Vite leaves a dependency out of
+# its SSR bundle only when the app can resolve it, and Nitro bundles it after.
+# Without hoisting, dependencies of dependencies end up in the SSR bundle, and
+# a CommonJS one there keeps its require("react") at runtime, which fails in
+# the image (it has no node_modules). Biome's noUndeclaredDependencies keeps
+# the code itself from relying on the hoisted packages.
+publicHoistPattern:
+  - "*"
+
+# The stack's versions, in one place: a package asks for one with "catalog:"
+# instead of a range, so every app and package gets the same copy. React and
+# the router in particular must not be installed twice. Add a dependency here
+# once a second package needs it.
+catalog:
+  "@better-auth/drizzle-adapter": ^1.7.6
+  "@tailwindcss/vite": ^4.3.3
+  "@tanstack/react-form-start": ^1.33.5
+  "@tanstack/react-router": ^1.170.38
+  "@tanstack/react-start": ^1.168.57
+  "@types/node": ^26.6.2
+  "@types/pg": ^8.23.1
+  "@types/react": ^19.3.0
+  "@types/react-dom": ^19.3.0
+  "@vitejs/plugin-react": ^6.1.1
+  better-auth: ^1.7.6
+  drizzle-kit: ^1.0.0-rc.4
+  drizzle-orm: ^1.0.0-rc.4
+  nitro: ^3.0.260903-beta
+  pg: ^8.23.0
+  react: ^19.3.0
+  react-dom: ^19.3.0
+  tailwindcss: ^4.3.3
+  typescript: ^7.0.2
+  vite: ^8.3.0
+  vitest: ^5.1.1
+  zod: ^4.6.5

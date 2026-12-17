@@ -1,7 +1,7 @@
 // Builds the scripts the production container runs into self-contained files
 // in .output/tools, with their dependencies bundled in, so the image needs no
 // node_modules: the migrations and bucket setup that run before the server
-// starts (see docker/start.mjs). `npm run build` runs this after the app
+// starts (see docker/start.mjs). `pnpm build` runs this after the app
 // build (which clears .output first).
 import { defineConfig } from "vite";
 

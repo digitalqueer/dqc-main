@@ -1,10 +1,12 @@
-# dqc-main
+# Site (`@dqc/site`)
 
 The Digital Queer Collective's site (dqc.dev): who the collective is, its team and projects, and its writing ("thoughts" and statements), plus a contact form. Admins sign in with DQC's own sign-in service to reach `/dashboard`, where they write and publish all of it.
 
 The same code runs the site of DQC3, DQC's sister nonprofit: a second deploy with its own database, where `SITE=dqc3` picks DQC3's name and details (see [Sites](#sites)).
 
 The app follows the same structure as [devsharpe](https://github.com/devinsharpe/devsharpe), and code is copied between the two. Its README explains the patterns in more depth.
+
+It's one app in the dqc-main monorepo. The [root README](../../README.md) covers the workspace: pnpm, the shared packages, and the config that lives at the root. Paths here are relative to `apps/site` unless they start at the root.
 
 - [Stack](#stack)
 - [Getting started](#getting-started)
@@ -42,19 +44,21 @@ The app follows the same structure as [devsharpe](https://github.com/devinsharpe
 
 The local stack runs in Docker Compose: the app, Postgres, RustFS (S3-compatible storage) and imgproxy.
 
+From the repository root:
+
 ```sh
-cp .env.example .env    # then fill in BETTER_AUTH_SECRET and the DQC_* values
+cp apps/site/.env.example apps/site/.env    # then fill in BETTER_AUTH_SECRET and the DQC_* values
 docker compose up
 ```
 
 Open <http://localhost:3000>. Each time the app container starts, [`docker/dev-entrypoint.sh`](docker/dev-entrypoint.sh):
 
-1. Runs `npm ci` if `package-lock.json` changed since the last install. `node_modules` is a Docker volume, so the Linux builds stay separate from the host's.
+1. Installs pnpm (the version the root `package.json` names), then runs `pnpm install` if `pnpm-lock.yaml` changed since the last install. Each `node_modules` is a Docker volume, so the Linux builds stay separate from the host's.
 2. Creates the media bucket and its CORS rules ([`docker/setup-bucket.mjs`](docker/setup-bucket.mjs)).
-3. Applies pending migrations (`npm run migrate`).
-4. Starts the Vite dev server. The source is bind-mounted, so edits hot-reload.
+3. Applies pending migrations (`pnpm run migrate`).
+4. Starts the Vite dev server. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `.env`. Sign in at `/login` to reach `/dashboard`.
+Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in at `/login` to reach `/dashboard`.
 
 | Service        | URL                                                             | Move it with      |
 | -------------- | --------------------------------------------------------------- | ----------------- |
@@ -66,22 +70,24 @@ Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; ever
 
 `docker compose down -v` deletes the database, the uploaded files and the installed `node_modules`.
 
-To run the dev server on the host instead, start the other services with `docker compose up postgres rustfs imgproxy`, then run `npm install`, `npm run migrate` and `npm run dev`. `.env.example`'s `DATABASE_URL` already points at the database. For media, copy the `S3_*` and `IMGPROXY_*` values from the app service in [`compose.yaml`](compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000` and no `S3_PUBLIC_ENDPOINT`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
+To run the dev server on the host instead, start the other services with `docker compose up postgres rustfs imgproxy`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at the database. For media, copy the `S3_*` and `IMGPROXY_*` values from the app service in [`compose.yaml`](../../compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000` and no `S3_PUBLIC_ENDPOINT`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
 
 ## Scripts
 
-| Script                  | What it does                                                                                                                      |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`           | Vite dev server on port 3000                                                                                                      |
-| `npm run build`         | Production build to `.output/`: the server, plus a self-contained build of the start-up scripts in `.output/tools`                |
-| `npm start`             | Runs the production build (`node .output/server/index.mjs`). The Docker image runs migrations first; see [Deploying](#deploying). |
-| `npm run typecheck`     | `tsc --noEmit`. There are no tests yet, so this is the check to run.                                                              |
-| `npm run gen-migration` | Generates a migration in `drizzle/` from changes to the schema                                                                    |
-| `npm run migrate`       | Applies pending migrations to `DATABASE_URL`                                                                                      |
-| `npm run check`         | Biome: formatting, import order, lint and Tailwind class order. `npm run check -- --write` fixes what it safely can.              |
-| `npm run lint`          | Biome's lint rules only (`npm run format` is the formatter only)                                                                  |
+Run these in `apps/site`, or from the root with `pnpm --filter @dqc/site <script>`.
 
-Inside Docker, prefix any of these with `docker compose exec app`.
+| Script                   | What it does                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`               | Vite dev server on port 3000 (also `pnpm dev` at the root)                                                                        |
+| `pnpm build`             | Production build to `.output/`: the server, plus a self-contained build of the start-up scripts in `.output/tools`                |
+| `pnpm start`             | Runs the production build (`node .output/server/index.mjs`). The Docker image runs migrations first; see [Deploying](#deploying). |
+| `pnpm typecheck`         | `tsc --noEmit`. There are no tests yet, so this is the check to run.                                                              |
+| `pnpm run gen-migration` | Generates a migration in `drizzle/` from changes to the schema                                                                    |
+| `pnpm run migrate`       | Applies pending migrations to `DATABASE_URL`                                                                                      |
+
+Biome's `check`, `lint` and `format` run at the root, for the whole repository (see the [root README](../../README.md)).
+
+Inside Docker, run them with `docker compose exec -w /app/apps/site app pnpm run <script>`.
 
 ## Environment
 
@@ -150,19 +156,19 @@ To try it locally, create a second database next to the first and migrate it as 
 
 ```sh
 docker compose exec postgres createdb -U dqc dqc3
-SITE=dqc3 DATABASE_URL=postgresql://dqc:dqc@localhost:5432/dqc3 npm run migrate
-SITE=dqc3 DATABASE_URL=postgresql://dqc:dqc@localhost:5432/dqc3 npm run dev
+SITE=dqc3 DATABASE_URL=postgresql://dqc:dqc@localhost:5432/dqc3 pnpm run migrate
+SITE=dqc3 DATABASE_URL=postgresql://dqc:dqc@localhost:5432/dqc3 pnpm dev
 ```
 
 **DQC3's profile is a placeholder** until DQC3 supplies its own: the title and description, the header names and the copyright line. It has no analytics yet, so its pages load no analytics script and the dashboard shows no analytics link. The not-found logo is the one from dqc3.org.
 
 ## Project layout
 
+The repository's own config (the workflows, `compose.yaml`, Biome, the shared tsconfig) is at the root; see the [root README](../../README.md). The app's files:
+
 ```text
-.
-├── .gitea/workflows/         Builds the production image, pushes it to the registry, tells Dokploy
-├── Dockerfile                Production image (see Deploying)
-├── compose.yaml              Local stack: app, postgres, rustfs, imgproxy
+apps/site/
+├── Dockerfile                Production image, built from the repository root (see Deploying)
 ├── docker/                   Dev entrypoint, production start script, its build config and package.json
 ├── drizzle/                  Generated SQL migrations (one folder each)
 ├── drizzle.config.ts         drizzle-kit: schema path, output folder
@@ -439,11 +445,11 @@ A page's own `head` wins, tag by tag. Pages set theirs with `pageMeta({ title, d
 ## Migrations
 
 1. Change [`schema.server.ts`](src/server/database/schema.server.ts).
-2. Run `npm run gen-migration`, which writes `drizzle/<timestamp>_<name>/migration.sql` and a snapshot.
+2. Run `pnpm run gen-migration`, which writes `drizzle/<timestamp>_<name>/migration.sql` and a snapshot.
 3. Read the generated SQL, especially for renames, which drizzle-kit may treat as a drop and an add.
-4. Apply it with `docker compose exec app npm run migrate`, or restart the app container.
+4. Apply it with `docker compose exec -w /app/apps/site app pnpm run migrate`, or restart the app container.
 
-Data changes that every environment needs go in a migration of their own: `npx drizzle-kit generate --custom --name <name>` makes an empty one to write SQL into. Keep each statement separated with `--> statement-breakpoint`. Data that only one site should get, like `content_seed`, checks `current_setting('app.site', true)` in a `DO` block, as the seeds do (see [Sites](#sites)).
+Data changes that every environment needs go in a migration of their own: `pnpm exec drizzle-kit generate --custom --name <name>` makes an empty one to write SQL into. Keep each statement separated with `--> statement-breakpoint`. Data that only one site should get, like `content_seed`, checks `current_setting('app.site', true)` in a `DO` block, as the seeds do (see [Sites](#sites)).
 
 drizzle-kit and the production image's migrator (drizzle-orm's own, see [Deploying](#deploying)) record what they've applied in the same table, `drizzle.__drizzle_migrations`, so either can follow the other. The first migration, `20260324232124_odd_titania`, was converted from drizzle-kit 0.31's format with `drizzle-kit up`. Databases that 0.31 migrated recognise it as already applied.
 
@@ -451,7 +457,7 @@ drizzle-kit and the production image's migrator (drizzle-orm's own, see [Deployi
 
 Production runs the image built from the [`Dockerfile`](Dockerfile). A Gitea Actions runner builds it and pushes it to the Gitea container registry, and Dokploy pulls it from there, so builds don't take resources from the server the site runs on.
 
-**The image.** The build stage runs `npm ci` and `npm run build` on `node:26-trixie-slim`. The runtime image takes only three things from it:
+**The image.** It's built from the repository root, so it can use the workspace's packages: `docker build -f apps/site/Dockerfile .`. The build stage runs on `node:26-trixie-slim`. It installs pnpm, fetches every dependency in the lockfile (a layer that's reused until the lockfile changes), installs the site and the packages it uses, and builds the site. The runtime image takes only three things from it, at the same paths as before the monorepo (`/app/.output`, `/app/drizzle`):
 
 - the built server (`.output/server`), with its dependencies bundled in
 - the start-up scripts (`.output/tools`), bundled the same way by [`docker/vite.tools.config.mjs`](docker/vite.tools.config.mjs)
@@ -469,7 +475,7 @@ The runtime base is `node:26-trixie-slim` too, so the container has `bash` and `
 
 ### Building on a runner
 
-[`.gitea/workflows/build-image.yml`](.gitea/workflows/build-image.yml) runs on each push to `main`, and by hand from the repository's Actions tab. It builds the image for `linux/amd64` and `linux/arm64`, then pushes it as `gitea.dqc.dev/<owner>/<repository>`, tagged with the short commit hash and `latest`. If `DOKPLOY_WEBHOOK_URL` is set, it then tells Dokploy to deploy.
+[`.gitea/workflows/build-site.yml`](../../.gitea/workflows/build-site.yml) runs on each push to `main` that changes the site or what it's built from (`apps/site`, `packages`, the root `package.json`, the lockfile, the workspace file or `.dockerignore`), and by hand from the repository's Actions tab. It builds the image for `linux/amd64` and `linux/arm64`, then pushes it as `gitea.dqc.dev/<owner>/<repository>` (`dqc/dqc-main`, the name it had before the monorepo), tagged with the short commit hash and `latest`. If `DOKPLOY_WEBHOOK_URL` is set, it then tells Dokploy to deploy.
 
 It needs these repository secrets (Settings → Actions → Secrets):
 
@@ -495,7 +501,7 @@ Building from the repository in Dokploy (the **Dockerfile** build type) also wor
 
 - **Postgres**. Development uses version 18.
 - **An S3-compatible bucket**, kept private. Browsers upload straight to it with presigned URLs, so it must be reachable from the browser at `S3_PUBLIC_ENDPOINT` (when that differs from `S3_ENDPOINT`). It also needs a CORS rule allowing `PUT` from the site, set by `S3_CORS_ORIGINS` or by hand.
-- **imgproxy**, reachable from the browser at `IMGPROXY_URL`, since pages load images from it. It must use the same key and salt as the app and be able to read the bucket. One imgproxy can serve DQC and DQC3 (see [Running DQC3](#running-dqc3)). The `imgproxy` service in [`compose.yaml`](compose.yaml) shows the settings it needs: `IMGPROXY_USE_S3`, the S3 endpoint and credentials, and `IMGPROXY_ALLOWED_SOURCES`.
+- **imgproxy**, reachable from the browser at `IMGPROXY_URL`, since pages load images from it. It must use the same key and salt as the app and be able to read the bucket. One imgproxy can serve DQC and DQC3 (see [Running DQC3](#running-dqc3)). The `imgproxy` service in [`compose.yaml`](../../compose.yaml) shows the settings it needs: `IMGPROXY_USE_S3`, the S3 endpoint and credentials, and `IMGPROXY_ALLOWED_SOURCES`.
 
 The site runs without the bucket and imgproxy: uploads are switched off and pages leave images out.
 
@@ -518,9 +524,11 @@ Never reuse the fixed development values from `compose.yaml` (the bucket's keys,
 
 ### Trying the image locally
 
+From the repository root:
+
 ```sh
-docker build -t dqc-main .
-docker run --rm -p 3000:3000 --env-file .env.production dqc-main
+docker build -f apps/site/Dockerfile -t dqc-site .
+docker run --rm -p 3000:3000 --env-file apps/site/.env.production dqc-site
 ```
 
 `.env.*` files are ignored by git and Docker, so the file's secrets stay out of commits and images. Its addresses must be reachable from inside the container, where `localhost` is the container itself. Use the other containers' names on a shared Docker network, or `host.docker.internal` to reach the host.

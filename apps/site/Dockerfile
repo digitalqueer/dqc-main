@@ -1,9 +1,10 @@
-# Production image. .gitea/workflows/build-image.yml builds it on each push to
+# Production image. .gitea/workflows/build-site.yml builds it on each push to
 # main and pushes it to the registry, for Dokploy to deploy (see Deploying in
-# the README). To try it locally:
+# the README). The build context is the repository root, so the build can use
+# the workspace's packages. To try it locally, from the root:
 #
-#   docker build -t dqc-main .
-#   docker run --rm -p 3000:3000 --env-file .env.production dqc-main
+#   docker build -f apps/site/Dockerfile -t dqc-site .
+#   docker run --rm -p 3000:3000 --env-file apps/site/.env.production dqc-site
 #
 # (Addresses in the env file must be reachable from inside the container;
 # `localhost` there is the container itself. .env.* files are git- and
@@ -16,7 +17,7 @@
 # server (see docker/start.mjs).
 #
 # Each layer must stay under Cloudflare's 100 MB upload limit (see
-# .gitea/workflows/build-image.yml): the largest is the base image's Node and
+# .gitea/workflows/build-site.yml): the largest is the base image's Node and
 # npm, at about 56 MB compressed.
 
 # The build runs on the builder's own platform even when the image is for
@@ -25,12 +26,25 @@
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS build
 WORKDIR /app
 
-# Dependencies first, so this layer is reused until the lockfile changes.
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# CI: pnpm doesn't ask before replacing a node_modules (there's no terminal).
+ENV CI=true
 
+# pnpm, at the version the root package.json names. Node no longer ships
+# corepack, so npm installs it. pnpm's install script swaps its Node launchers
+# for the native binary.
+COPY package.json ./
+RUN npm install --global --no-audit --no-fund --allow-scripts=pnpm \
+  "$(node -p "require('./package.json').packageManager")"
+
+# Dependencies first: `pnpm fetch` needs only the lockfile (and the workspace
+# file, for its settings), so this layer is reused until the lockfile changes.
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch
+
+# Then the site and the packages it uses ("..."), from what was fetched.
 COPY . .
-RUN npm run build
+RUN pnpm install --offline --frozen-lockfile --filter "@dqc/site..." \
+  && pnpm --filter @dqc/site build
 
 # The same base as the build stage, for the image's own platform. This stage
 # only copies files (no RUN), so building it for another platform needs no
@@ -44,11 +58,13 @@ ENV NODE_ENV=production \
   PORT=3000 \
   NPM_CONFIG_UPDATE_NOTIFIER=false
 
-COPY --from=build /app/.output ./.output
-COPY --from=build /app/drizzle ./drizzle
-COPY docker/start.mjs ./docker/start.mjs
-# Not the repository's package.json: its scripts need the full install.
-COPY docker/runtime.package.json ./package.json
+# The same layout as before the monorepo (/app/.output, /app/drizzle), so the
+# start script, the migrator and Dokploy's settings are unchanged.
+COPY --from=build /app/apps/site/.output ./.output
+COPY --from=build /app/apps/site/drizzle ./drizzle
+COPY apps/site/docker/start.mjs ./docker/start.mjs
+# Not the app's package.json: its scripts need the full install.
+COPY apps/site/docker/runtime.package.json ./package.json
 
 # The base image's non-root user (uid 1000). The files above stay owned by
 # root, so the server can't change them.
