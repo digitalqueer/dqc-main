@@ -54,5 +54,12 @@ export function getServerEnv() {
     resend: {
       secretKey: process.env.RESEND_SECRET_KEY ?? "",
     },
+    // DQC's data platform, which the Table block reads: its origin (e.g.
+    // https://data.dqc.dev) and a key made on its API Keys page. The key stays
+    // on the server. Without them, tables say they couldn't load.
+    dataApi: {
+      url: process.env.DATA_API_URL ?? "",
+      key: process.env.DATA_API_KEY ?? "",
+    },
   };
 }

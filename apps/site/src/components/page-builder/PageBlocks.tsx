@@ -5,6 +5,7 @@
 import { RichTextRenderer } from "@/components/rich-text/RichTextRenderer";
 import type { PageBlock, PageData } from "@/lib/pages";
 import { ActionsBlock } from "./blocks/ActionsBlock";
+import { DatasetTableBlock } from "./blocks/DatasetTableBlock";
 import { DefinitionBlock } from "./blocks/DefinitionBlock";
 import { LinkRibbonBlock } from "./blocks/LinkRibbonBlock";
 import { ProjectListBlock } from "./blocks/ProjectListBlock";
@@ -18,20 +19,33 @@ interface PageBlocksProps {
   title: string;
   blocks: readonly PageBlock[];
   data: PageData;
+  /**
+   * The published page's path, which its tables load their other pages by.
+   * Leave it out in the editor's preview, whose tables load as edited.
+   */
+  path?: string;
 }
 
-export function PageBlocks({ title, blocks, data }: PageBlocksProps) {
+export function PageBlocks({ title, blocks, data, path }: PageBlocksProps) {
   return (
     <>
       {blocks[0]?.type !== "lede" && <h2 className="sr-only">{title}</h2>}
       {blocks.map((block) => (
-        <PageBlockView key={block.id} block={block} data={data} />
+        <PageBlockView key={block.id} block={block} data={data} path={path} />
       ))}
     </>
   );
 }
 
-function PageBlockView({ block, data }: { block: PageBlock; data: PageData }) {
+function PageBlockView({
+  block,
+  data,
+  path,
+}: {
+  block: PageBlock;
+  data: PageData;
+  path: string | undefined;
+}) {
   switch (block.type) {
     case "lede":
       return <h2 className="font-normal! normal-case!">{block.text.trim()}</h2>;
@@ -54,5 +68,7 @@ function PageBlockView({ block, data }: { block: PageBlock; data: PageData }) {
       return <ProjectListBlock block={block} data={data} />;
     case "team_list":
       return <TeamListBlock block={block} data={data} />;
+    case "dataset_table":
+      return <DatasetTableBlock block={block} data={data} path={path} />;
   }
 }

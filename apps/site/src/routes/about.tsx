@@ -32,7 +32,12 @@ function RouteComponent() {
   return (
     <Main>
       <Prose>
-        <PageBlocks title={page.title} blocks={blocks} data={data} />
+        <PageBlocks
+          title={page.title}
+          blocks={blocks}
+          data={data}
+          path={page.path}
+        />
       </Prose>
     </Main>
   );

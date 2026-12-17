@@ -92,18 +92,19 @@ Inside Docker, run them with `docker compose exec -w /app/apps/site site npm run
 
 See [`.env.example`](.env.example) for every variable, with comments. Server code reads them through `getServerEnv()` in [`src/server/env.server.ts`](src/server/env.server.ts), on each call and never at module scope. Nothing is built into the client bundle, so the image builds without any of them.
 
-| Variables                                                                                                                        | Used for                                                                             | Without them                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                                                                   | Postgres                                                                             | Nothing works                                                          |
-| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`                                                                                          | Sessions and the OAuth callback                                                      | Sign-in fails                                                          |
-| `DQC_CLIENT_ID`, `DQC_CLIENT_SECRET`, `DQC_AUTHORIZE_URL`, `DQC_TOKEN_URL`, `DQC_USER_INFO_URL`, `DQC_END_SESSION_URL`           | The OAuth provider                                                                   | Sign-in fails                                                          |
-| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY`                                                                               | Turnstile on the contact form                                                        | The contact form is switched off                                       |
-| `RESEND_SECRET_KEY`                                                                                                              | The contact form's mail opt-in                                                       | Messages are still saved, but people who opt in aren't added to Resend |
-| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Media uploads                                                                        | Uploads are switched off, and the media library says what's missing    |
-| `S3_CORS_ORIGINS`                                                                                                                | Optional: origins allowed to upload, applied to the bucket when the container starts | The bucket's CORS rules are left alone                                 |
-| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX`                                                        | Showing images                                                                       | Images are left out of pages                                           |
-| `SITE_URL`                                                                                                                       | The public origin for absolute links in link previews and the RSS feed               | Falls back to `BETTER_AUTH_URL`, then to the request's origin          |
-| `SITE`                                                                                                                           | Which site this deploy is, `dqc` or `dqc3` (see [Sites](#sites))                     | `dqc`                                                                  |
+| Variables                                                                                                                        | Used for                                                                              | Without them                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                                                   | Postgres                                                                              | Nothing works                                                          |
+| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`                                                                                          | Sessions and the OAuth callback                                                       | Sign-in fails                                                          |
+| `DQC_CLIENT_ID`, `DQC_CLIENT_SECRET`, `DQC_AUTHORIZE_URL`, `DQC_TOKEN_URL`, `DQC_USER_INFO_URL`, `DQC_END_SESSION_URL`           | The OAuth provider                                                                    | Sign-in fails                                                          |
+| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY`                                                                               | Turnstile on the contact form                                                         | The contact form is switched off                                       |
+| `RESEND_SECRET_KEY`                                                                                                              | The contact form's mail opt-in                                                        | Messages are still saved, but people who opt in aren't added to Resend |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Media uploads                                                                         | Uploads are switched off, and the media library says what's missing    |
+| `S3_CORS_ORIGINS`                                                                                                                | Optional: origins allowed to upload, applied to the bucket when the container starts  | The bucket's CORS rules are left alone                                 |
+| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX`                                                        | Showing images                                                                        | Images are left out of pages                                           |
+| `SITE_URL`                                                                                                                       | The public origin for absolute links in link previews and the RSS feed                | Falls back to `BETTER_AUTH_URL`, then to the request's origin          |
+| `SITE`                                                                                                                           | Which site this deploy is, `dqc` or `dqc3` (see [Sites](#sites))                      | `dqc`                                                                  |
+| `DATA_API_URL`, `DATA_API_KEY`                                                                                                   | The data platform, for the Table block (see [Tables](#tables-from-the-data-platform)) | Tables say they couldn't load; the editor says why                     |
 
 ## Sites
 
@@ -203,7 +204,8 @@ apps/site/
     │   ├── media/            The bucket, imgproxy URLs, and media as pages see it
     │   ├── og/               Share cards: the design, drawing, responses
     │   ├── feed.server.ts    The RSS feed; rich-text-html.server.ts renders its content
-    │   ├── page-data.server.ts  What a page's blocks show besides their own fields (team, projects, images)
+    │   ├── data-api.server.ts  Reads the data platform's API for the Table block, with a cache
+    │   ├── page-data.server.ts  What a page's blocks show besides their own fields (team, projects, images, tables)
     │   ├── http.server.ts    The public origin and ETags, for the server routes
     │   ├── resend.server.ts  Adds people who opt in to Resend's contacts
     │   ├── turnstile.server.ts  Checks Turnstile tokens with Cloudflare
@@ -299,7 +301,14 @@ The admin layout wraps its pages in an `AlertDialogProvider`, so any of them can
 
 ```tsx
 const confirm = useConfirm();
-if (!(await confirm({ title: "Delete it?", confirm_label: "Delete", is_destructive: true }))) return;
+if (
+  !(await confirm({
+    title: "Delete it?",
+    confirm_label: "Delete",
+    is_destructive: true,
+  }))
+)
+  return;
 ```
 
 New admin pages set their crumb (see [Breadcrumbs](#breadcrumbs)). After a change, they call `router.invalidate()` to reload their loader data, and report the result with a toast, as [`ContactRequestItem`](src/components/ContactRequestItem.tsx) does. A loader that throws shows [`ErrorView`](../../packages/ui/src/ErrorView.tsx) with the error's message, so write those messages for the person reading them.
@@ -338,15 +347,16 @@ The site's main pages are built from blocks in the admin rather than written int
 ] }
 ```
 
-| Block (admin name)        | Fields                                                            | Shows                                                                                     |
-| ------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `rich_text` (Text)        | A Lexical document (see [Content](#content))                      | Headings, paragraphs, lists, links, images                                                |
-| `lede` (Intro)            | Text                                                              | A large opening statement; the page's h2 when it's the first block                        |
-| `definition`              | Word, pronunciation, part of speech, definition, an optional link | The bordered definition box ([`Definition`](../../packages/ui/src/Definition.tsx))        |
-| `actions` (Buttons)       | Up to 4 buttons: a label, and a link or "Open the contact form"   | A row of buttons; a contact button opens the contact form in a dialog                     |
-| `link_ribbon` (Links)     | Up to 6 links: a label, a link and an icon (Bluesky, Ko-fi, …)    | A row of links with icons, e.g. social and donation links                                 |
-| `project_list` (Projects) | Heading, how many (up to 12)                                      | The first active projects, in the Projects page's order; the heading links to `/projects` |
-| `team_list` (Team)        | Heading, anchor                                                   | Everyone with a published bio, in the Team page's order                                   |
+| Block (admin name)        | Fields                                                            | Shows                                                                                            |
+| ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `rich_text` (Text)        | A Lexical document (see [Content](#content))                      | Headings, paragraphs, lists, links, images                                                       |
+| `lede` (Intro)            | Text                                                              | A large opening statement; the page's h2 when it's the first block                               |
+| `definition`              | Word, pronunciation, part of speech, definition, an optional link | The bordered definition box ([`Definition`](../../packages/ui/src/Definition.tsx))               |
+| `actions` (Buttons)       | Up to 4 buttons: a label, and a link or "Open the contact form"   | A row of buttons; a contact button opens the contact form in a dialog                            |
+| `link_ribbon` (Links)     | Up to 6 links: a label, a link and an icon (Bluesky, Ko-fi, …)    | A row of links with icons, e.g. social and donation links                                        |
+| `project_list` (Projects) | Heading, how many (up to 12)                                      | The first active projects, in the Projects page's order; the heading links to `/projects`        |
+| `team_list` (Team)        | Heading, anchor                                                   | Everyone with a published bio, in the Team page's order                                          |
+| `dataset_table` (Table)   | Dataset, columns, rows per page, an optional heading              | A dataset from the data platform, a page at a time (see [below](#tables-from-the-data-platform)) |
 
 Links in blocks take a path on this site (`/about`, `/about#our-team`) or a full `http(s)` or `mailto:` URL; other sites' links open in a new tab.
 
@@ -369,6 +379,18 @@ Links in blocks take a path on this site (`/about`, `/about#our-team`) or a full
 4. Data it needs beyond its own fields, if any, loaded in [`page-data.server.ts`](src/server/page-data.server.ts). The page's loader makes one server call for everything, so the page renders on the server as before.
 
 Stored blocks are checked against today's schemas when they're read (`readPageBlocks`), and a block that no longer fits one is left out instead of breaking the page. Saves are checked by the same schemas on the server.
+
+### Tables from the data platform
+
+The **Table** block shows a dataset from [DQC's data platform](../data/README.md#the-api), such as TFP's bills, a page of rows at a time. In the editor, pick the dataset from the data platform's list, the columns to show (all of them by default, including any the dataset gains later), the rows per page (10, 25 or 50), and an optional heading.
+
+- **The site reads the data platform on the server**, with the key in `DATA_API_KEY`, through [`@dqc/data-contract`](../../packages/data-contract/README.md)'s client ([`data-api.server.ts`](src/server/data-api.server.ts)). The key never reaches the browser.
+- **The first page renders with the page.** Previous and Next load the others through `getDatasetTablePage` ([`dataset-tables.functions.ts`](src/server/functions/dataset-tables.functions.ts)), which only serves the tables of published pages, so visitors can't use the site's key to read anything else. The editor's preview uses `previewDatasetTable`, which needs a session.
+- **Answers are kept for a minute**, in the server's memory: the dataset list, and each page of rows. A busy page costs the data platform about one request a minute for each table page it shows. A failure is kept for 10 seconds, so an outage doesn't make every page wait for the 4-second timeout. The site's key can make 600 requests a minute; something paging through every table faster than that would make tables fail until the minute is up.
+- **If the data platform can't answer** (it's down, the site isn't set up, or the key was revoked), the page still renders, and each table says it couldn't load, with a Try again button. The editor's fields and preview say why.
+- **Cells:** dates read as "Mar 4, 2024", lists are joined with commas, web links open in a new tab, and missing values are a dash. Each row's first column is its row header, for screen readers. The dataset's last update shows under the table, in the reader's time zone.
+
+**Setting it up:** sign in to the data platform, make a key for the site on its API Keys page (`/dashboard/keys`), and set `DATA_API_URL` and `DATA_API_KEY`. Under `docker compose`, `DATA_API_URL` is already `http://data:3001`: make the key at <http://localhost:3001/dashboard/keys> and put it in `apps/site/.env`.
 
 ### The menu
 
@@ -503,7 +525,9 @@ Building from the repository in Dokploy (the **Dockerfile** build type) also wor
 - **An S3-compatible bucket**, kept private. Browsers upload straight to it with presigned URLs, so it must be reachable from the browser at `S3_PUBLIC_ENDPOINT` (when that differs from `S3_ENDPOINT`). It also needs a CORS rule allowing `PUT` from the site, set by `S3_CORS_ORIGINS` or by hand.
 - **imgproxy**, reachable from the browser at `IMGPROXY_URL`, since pages load images from it. It must use the same key and salt as the app and be able to read the bucket. One imgproxy can serve DQC and DQC3 (see [Running DQC3](#running-dqc3)). The `imgproxy` service in [`compose.yaml`](../../compose.yaml) shows the settings it needs: `IMGPROXY_USE_S3`, the S3 endpoint and credentials, and `IMGPROXY_ALLOWED_SOURCES`.
 
-The site runs without the bucket and imgproxy: uploads are switched off and pages leave images out.
+- **The data platform**, for the Table block (see [Tables from the data platform](#tables-from-the-data-platform)), reachable from the site's server. Browsers never call it.
+
+The site runs without the bucket and imgproxy: uploads are switched off and pages leave images out. Without the data platform, tables say they couldn't load.
 
 ### Production environment
 
@@ -519,6 +543,7 @@ The site runs without the bucket and imgproxy: uploads are switched off and page
 | `RESEND_SECRET_KEY`                                                       | Resend's API key                                                                                                            |
 | `S3_*`                                                                    | The production bucket and its credentials. `S3_CORS_ORIGINS` (e.g. `https://dqc.dev`) is optional.                          |
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX` | The public imgproxy URL, and a key and salt that match its own                                                              |
+| `DATA_API_URL`, `DATA_API_KEY`                                            | The data platform's origin, e.g. `https://data.dqc.dev`, and a key made for this site on its API Keys page                  |
 
 Never reuse the fixed development values from `compose.yaml` (the bucket's keys, imgproxy's key and salt) in production.
 

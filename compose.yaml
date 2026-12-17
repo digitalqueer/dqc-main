@@ -83,6 +83,9 @@ services:
       IMGPROXY_KEY: *imgproxy-key
       IMGPROXY_SALT: *imgproxy-salt
       IMGPROXY_SOURCE_PREFIX: ""
+      # The data platform, for the Table block. Its key (DATA_API_KEY) comes
+      # from apps/site/.env: make one at http://localhost:3001/dashboard/keys.
+      DATA_API_URL: http://data:3001
     depends_on:
       install:
         condition: service_completed_successfully
