@@ -42,7 +42,7 @@ It's one app in the dqc-main monorepo. The [root README](../../README.md) covers
 
 ## Getting started
 
-The local stack runs in Docker Compose: the app, Postgres, RustFS (S3-compatible storage) and imgproxy.
+The local stack runs in Docker Compose: the site, Postgres, RustFS (S3-compatible storage) and imgproxy, plus the [data platform](../data/README.md) on port 3001.
 
 From the repository root:
 
@@ -51,26 +51,25 @@ cp apps/site/.env.example apps/site/.env    # then fill in BETTER_AUTH_SECRET an
 docker compose up
 ```
 
-Open <http://localhost:3000>. Each time the app container starts, [`docker/dev-entrypoint.sh`](docker/dev-entrypoint.sh):
+Open <http://localhost:3000>. First, the `install` service ([`docker/dev-install.sh`](../../docker/dev-install.sh) at the root) installs pnpm (the version the root `package.json` names) and runs `pnpm install` if `pnpm-lock.yaml` changed since the last install, then exits. Each `node_modules` is a Docker volume, so the Linux builds stay separate from the host's. Then, each time the `site` container starts, [`docker/dev-entrypoint.sh`](docker/dev-entrypoint.sh):
 
-1. Installs pnpm (the version the root `package.json` names), then runs `pnpm install` if `pnpm-lock.yaml` changed since the last install. Each `node_modules` is a Docker volume, so the Linux builds stay separate from the host's.
-2. Creates the media bucket and its CORS rules ([`docker/setup-bucket.mjs`](docker/setup-bucket.mjs)).
-3. Applies pending migrations (`pnpm run migrate`).
-4. Starts the Vite dev server. The repository is bind-mounted, so edits hot-reload.
+1. Creates the media bucket and its CORS rules ([`docker/setup-bucket.mjs`](docker/setup-bucket.mjs)).
+2. Applies pending migrations (`drizzle-kit migrate`).
+3. Starts the Vite dev server. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in at `/login` to reach `/dashboard`.
+Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in at `/login` to reach `/dashboard`. Both dev servers are on localhost, which shares cookies across ports, so signing in to the data platform signs you out of the site and the other way round (see [its README](../data/README.md#signing-in)).
 
 | Service        | URL                                                             | Move it with      |
 | -------------- | --------------------------------------------------------------- | ----------------- |
-| App            | <http://localhost:3000>                                         | (fixed)           |
+| Site           | <http://localhost:3000>                                         | (fixed)           |
 | Postgres       | `localhost:5432` (user, password and database are all `dqc`)    | `POSTGRES_PORT`   |
 | S3 API         | <http://localhost:9000>                                         | `S3_PORT`         |
 | RustFS console | <http://localhost:9001> (user `dqc`, password `dqc-dev-secret`) | `S3_CONSOLE_PORT` |
 | imgproxy       | <http://localhost:8080>                                         | `IMGPROXY_PORT`   |
 
-`docker compose down -v` deletes the database, the uploaded files and the installed `node_modules`.
+`docker compose down -v` deletes the databases, the uploaded files and the installed `node_modules`.
 
-To run the dev server on the host instead, start the other services with `docker compose up postgres rustfs imgproxy`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at the database. For media, copy the `S3_*` and `IMGPROXY_*` values from the app service in [`compose.yaml`](../../compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000` and no `S3_PUBLIC_ENDPOINT`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
+To run the dev server on the host instead, start the other services with `docker compose up postgres rustfs imgproxy`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at the database. For media, copy the `S3_*` and `IMGPROXY_*` values from the site service in [`compose.yaml`](../../compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000` and no `S3_PUBLIC_ENDPOINT`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
 
 ## Scripts
 
@@ -87,7 +86,7 @@ Run these in `apps/site`, or from the root with `pnpm --filter @dqc/site <script
 
 Biome's `check`, `lint` and `format` run at the root, for the whole repository (see the [root README](../../README.md)).
 
-Inside Docker, run them with `docker compose exec -w /app/apps/site app pnpm run <script>`.
+Inside Docker, run them with `docker compose exec -w /app/apps/site site npm run <script>`. The container has no pnpm (only the `install` service does), and npm runs the same scripts.
 
 ## Environment
 
@@ -448,7 +447,7 @@ A page's own `head` wins, tag by tag. Pages set theirs with `pageMeta({ title, d
 1. Change [`schema.server.ts`](src/server/database/schema.server.ts).
 2. Run `pnpm run gen-migration`, which writes `drizzle/<timestamp>_<name>/migration.sql` and a snapshot.
 3. Read the generated SQL, especially for renames, which drizzle-kit may treat as a drop and an add.
-4. Apply it with `docker compose exec -w /app/apps/site app pnpm run migrate`, or restart the app container.
+4. Apply it with `docker compose exec -w /app/apps/site site npm run migrate`, or restart the site container (`docker compose restart site`).
 
 Data changes that every environment needs go in a migration of their own: `pnpm exec drizzle-kit generate --custom --name <name>` makes an empty one to write SQL into. Keep each statement separated with `--> statement-breakpoint`. Data that only one site should get, like `content_seed`, checks `current_setting('app.site', true)` in a `DO` block, as the seeds do (see [Sites](#sites)).
 

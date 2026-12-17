@@ -1,22 +1,28 @@
-# Local development stack. `docker compose up`, then open http://localhost:3000.
+# Local development stack. `docker compose up`, then open http://localhost:3000
+# for the site and http://localhost:3001 for the data platform.
 #
-#   app       the site's TanStack Start dev server (apps/site); the repository
-#             is mounted, so edits hot-reload
-#   postgres  database; pending migrations run each time the app starts
-#   rustfs    S3-compatible storage for media; console at http://localhost:9001
+#   install   installs the workspace's dependencies, then exits; the apps start
+#             after it (docker/dev-install.sh)
+#   site      the site's TanStack Start dev server (apps/site)
+#   data      the data platform's dev server (apps/data), with its own
+#             database, dqc_data, on the same postgres
+#   postgres  database; pending migrations run each time an app starts
+#   rustfs    S3-compatible storage for the site's media; console at
+#             http://localhost:9001
 #   imgproxy  renders media straight from the bucket
 #
-# The app still reads the rest of its settings (BETTER_AUTH_*, DQC_*, ...) from
-# apps/site/.env; the values below replace the same names from there. Every
-# credential here is a fixed dev value for this stack only; never reuse one
-# elsewhere.
+# The repository is mounted into the apps' services, so edits hot-reload. Each
+# app still reads the rest of its settings (BETTER_AUTH_*, DQC_*, ...) from its
+# own .env (apps/site/.env, apps/data/.env); the values below replace the same
+# names from there. Every credential here is a fixed dev value for this stack
+# only; never reuse one elsewhere.
 #
-# To run the dev server on the host instead, start only the database
-# (`docker compose up postgres`) and point DATABASE_URL in apps/site/.env at it.
+# To run a dev server on the host instead, start only what it needs (e.g.
+# `docker compose up postgres`) and point DATABASE_URL in the app's .env at it.
 #
 # Host ports can be moved with POSTGRES_PORT, S3_PORT, S3_CONSOLE_PORT and
 # IMGPROXY_PORT (set them in the shell or in a .env next to this file).
-# `docker compose down -v` deletes the database, the uploaded files and the
+# `docker compose down -v` deletes the databases, the uploaded files and the
 # installed node_modules.
 
 name: dqc-main
@@ -28,26 +34,38 @@ x-dev-values:
   imgproxy-key: &imgproxy-key e3dccd691b04fa72fa5805d933b60d348ce3d84ad01263324e06ed94bac562a0
   imgproxy-salt: &imgproxy-salt 53a569323796d1d381a94dd22e0b41567f00c185ce93006cb3fb84c5ebdddaf5
 
+# The repository and the volumes that go with it, for every service that runs
+# the workspace's code.
+x-workspace-volumes: &workspace-volumes
+  - .:/app
+  # Linux builds of the dependencies, kept apart from the host's. pnpm makes a
+  # node_modules at the root and in each workspace package, so each one needs
+  # a volume here (add one with each new package, and to volumes: below).
+  - node-modules:/app/node_modules
+  - site-node-modules:/app/apps/site/node_modules
+  - data-node-modules:/app/apps/data/node_modules
+  - ui-node-modules:/app/packages/ui/node_modules
+  - auth-node-modules:/app/packages/auth/node_modules
+  # pnpm's store and npm's cache, for the install service; the apps don't use
+  # them, but one list is simpler than two.
+  - pnpm-store:/pnpm-store
+  - npm-cache:/root/.npm
+
 services:
-  app:
+  install:
+    image: node:26-trixie-slim
+    working_dir: /app
+    command: ["sh", "docker/dev-install.sh"]
+    volumes: *workspace-volumes
+
+  site:
     image: node:26-trixie-slim
     working_dir: /app
     command: ["sh", "apps/site/docker/dev-entrypoint.sh"]
     init: true
     ports:
       - "3000:3000"
-    volumes:
-      - .:/app
-      # Linux builds of the dependencies, kept apart from the host's. pnpm
-      # makes a node_modules at the root and in each workspace package, so
-      # each one needs a volume here (add one with each new package).
-      - node-modules:/app/node_modules
-      - site-node-modules:/app/apps/site/node_modules
-      - ui-node-modules:/app/packages/ui/node_modules
-      - auth-node-modules:/app/packages/auth/node_modules
-      - pnpm-store:/pnpm-store
-      # npm installs pnpm itself (see the entrypoint).
-      - npm-cache:/root/.npm
+    volumes: *workspace-volumes
     environment:
       DATABASE_URL: postgresql://dqc:dqc@postgres:5432/dqc
       S3_BUCKET: *bucket
@@ -65,11 +83,30 @@ services:
       IMGPROXY_SALT: *imgproxy-salt
       IMGPROXY_SOURCE_PREFIX: ""
     depends_on:
+      install:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       rustfs:
         condition: service_healthy
       imgproxy:
+        condition: service_healthy
+
+  data:
+    image: node:26-trixie-slim
+    working_dir: /app
+    command: ["sh", "apps/data/docker/dev-entrypoint.sh"]
+    init: true
+    ports:
+      - "3001:3001"
+    volumes: *workspace-volumes
+    environment:
+      # Made on first start if it's missing (apps/data/docker/create-database.mjs).
+      DATABASE_URL: postgresql://dqc:dqc@postgres:5432/dqc_data
+    depends_on:
+      install:
+        condition: service_completed_successfully
+      postgres:
         condition: service_healthy
 
   postgres:
@@ -136,6 +173,7 @@ services:
 volumes:
   node-modules:
   site-node-modules:
+  data-node-modules:
   ui-node-modules:
   auth-node-modules:
   pnpm-store:

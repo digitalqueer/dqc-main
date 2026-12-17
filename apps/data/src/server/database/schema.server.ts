@@ -1,0 +1,179 @@
+// The data platform's tables. drizzle-kit reads this file to generate the
+// migrations in ./drizzle.
+import {
+  date,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import { US_STATE_CODES } from "../../lib/states";
+import {
+  TFP_BILL_CATEGORIES,
+  TFP_BILL_IMPACTS,
+  TFP_BILL_LEGISLATOR_ROLES,
+  TFP_BILL_PROGRESS,
+  TFP_BILL_STATUSES,
+  TFP_LEVELS,
+  TFP_PARTIES,
+  TFP_ROLES,
+  TFP_VOTES,
+} from "../../lib/tfp";
+
+// <-- Authentication -->
+// Better Auth's tables, from @dqc/auth. Exported here so drizzle-kit's
+// migrations create them in this database.
+export { account, session, user, verification } from "@dqc/auth/schema";
+
+// <-- Imports -->
+export const IMPORT_STATUSES = ["running", "succeeded", "failed"] as const;
+
+/** How many records an import added, changed, removed or left as they were. */
+export interface ImportCounts {
+  added: number;
+  changed: number;
+  removed: number;
+  unchanged: number;
+}
+
+/** One run of an import, e.g. of the TFP archive's files. */
+export const importRun = pgTable(
+  "import_run",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** What was imported, e.g. "tfp-archive". */
+    source: text("source").notNull(),
+    status: text("status", { enum: IMPORT_STATUSES })
+      .default("running")
+      .notNull(),
+    startedAt: timestamp("started_at").defaultNow().notNull(),
+    finishedAt: timestamp("finished_at"),
+    /** Counts per kind of record, e.g. [{ records: "bills", added: 3, ... }]. */
+    counts: jsonb("counts").$type<({ records: string } & ImportCounts)[]>(),
+    /** Why it failed. */
+    error: text("error"),
+  },
+  (table) => [index("import_run_started_at_idx").on(table.startedAt)],
+);
+export type ImportRun = typeof importRun.$inferSelect;
+
+// <-- The Trans Formations Project's archive (see lib/tfp.ts) -->
+// Imported from TFP's export (server/tfp/import.server.ts), and never edited
+// here. Records keep their Airtable ids, e.g. "recEjP5asJ4Een84W".
+export const tfp = pgSchema("tfp");
+
+export const tfpBill = tfp.table(
+  "bill",
+  {
+    id: text("id").primaryKey(),
+    /** The state's postal code and the bill's number, e.g. "MA H551". */
+    caseName: text("case_name").notNull(),
+    level: text("level", { enum: TFP_LEVELS }).notNull(),
+    /** Null for national bills. */
+    state: text("state", { enum: US_STATE_CODES }),
+    status: text("status", { enum: TFP_BILL_STATUSES }).notNull(),
+    impact: text("impact", { enum: TFP_BILL_IMPACTS }).notNull(),
+    progress: text("progress", { enum: TFP_BILL_PROGRESS }).notNull(),
+    categories: text("categories", { enum: TFP_BILL_CATEGORIES })
+      .array()
+      .notNull(),
+    summary: text("summary"),
+    /** The bill's page, usually on LegiScan. */
+    informationUrl: text("information_url").notNull(),
+    lastActivityOn: date("last_activity_on").notNull(),
+  },
+  (table) => [
+    index("tfp_bill_state_idx").on(table.state),
+    index("tfp_bill_last_activity_on_idx").on(table.lastActivityOn),
+    index("tfp_bill_categories_idx").using("gin", table.categories),
+  ],
+);
+export type TfpBill = typeof tfpBill.$inferSelect;
+export type NewTfpBill = typeof tfpBill.$inferInsert;
+
+/** A seat in a state legislature or Congress, and who held it. */
+export const tfpLegislator = tfp.table(
+  "legislator",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    party: text("party", { enum: TFP_PARTIES }).notNull(),
+    role: text("role", { enum: TFP_ROLES }).notNull(),
+    level: text("level", { enum: TFP_LEVELS }).notNull(),
+    /** The state they represent, in Congress too. */
+    state: text("state", { enum: US_STATE_CODES }).notNull(),
+    district: text("district").notNull(),
+    reelectionOn: date("reelection_on"),
+    /** Their ids at LegiScan and at FollowTheMoney.org. */
+    legiscanId: integer("legiscan_id"),
+    followTheMoneyId: integer("follow_the_money_id"),
+    email: text("email"),
+    website: text("website"),
+    facebook: text("facebook"),
+    twitter: text("twitter"),
+    capitolPhone: text("capitol_phone"),
+    capitolAddress: text("capitol_address"),
+    districtPhone: text("district_phone"),
+    districtAddress: text("district_address"),
+  },
+  (table) => [
+    index("tfp_legislator_state_idx").on(table.state),
+    index("tfp_legislator_legiscan_id_idx").on(table.legiscanId),
+  ],
+);
+export type TfpLegislator = typeof tfpLegislator.$inferSelect;
+export type NewTfpLegislator = typeof tfpLegislator.$inferInsert;
+
+/** Who sponsored a bill, and who TFP asked people to contact about it. */
+export const tfpBillLegislator = tfp.table(
+  "bill_legislator",
+  {
+    billId: text("bill_id")
+      .notNull()
+      .references(() => tfpBill.id, { onDelete: "cascade" }),
+    legislatorId: text("legislator_id")
+      .notNull()
+      .references(() => tfpLegislator.id, { onDelete: "cascade" }),
+    role: text("role", { enum: TFP_BILL_LEGISLATOR_ROLES }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.billId, table.legislatorId, table.role] }),
+    index("tfp_bill_legislator_legislator_id_idx").on(table.legislatorId),
+  ],
+);
+
+/** How each legislator voted on a bill, where TFP recorded it. */
+export const tfpVote = tfp.table(
+  "vote",
+  {
+    billId: text("bill_id")
+      .notNull()
+      .references(() => tfpBill.id, { onDelete: "cascade" }),
+    legislatorId: text("legislator_id")
+      .notNull()
+      .references(() => tfpLegislator.id, { onDelete: "cascade" }),
+    vote: text("vote", { enum: TFP_VOTES }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.billId, table.legislatorId] }),
+    index("tfp_vote_legislator_id_idx").on(table.legislatorId),
+  ],
+);
+
+/** TFP's newsletters, as archived by Mailchimp. */
+export const tfpNewsletter = tfp.table(
+  "newsletter",
+  {
+    /** The archived copy, without any subscriber id. */
+    url: text("url").primaryKey(),
+    sentOn: date("sent_on").notNull(),
+    /** Its headlines, where the archive lists them. */
+    headlines: text("headlines").array(),
+  },
+  (table) => [index("tfp_newsletter_sent_on_idx").on(table.sentOn)],
+);
+export type TfpNewsletter = typeof tfpNewsletter.$inferSelect;

@@ -15,3 +15,6 @@ dist-ssr
 count.txt
 todos.json
 .pnpm-store
+
+# Local copies of datasets to import (e.g. TFP's export); never committed.
+/data/

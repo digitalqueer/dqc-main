@@ -1,0 +1,81 @@
+# Builds the data platform's production image (apps/data/Dockerfile) on a
+# runner, pushes it to the Gitea container registry as dqc/dqc-data, then
+# (optionally) tells Dokploy to deploy it. It runs when a push to main changes
+# the data platform or anything it's built from. See build-site.yml for the
+# registry's limits, which apply here too.
+#
+# Secrets (the repository's Settings → Actions → Secrets):
+#   REGISTRY_USERNAME         a Gitea user that can write this repository's
+#                             packages (the same as for the site)
+#   REGISTRY_PASSWORD         an access token for that user (package read/write)
+#   DOKPLOY_DATA_WEBHOOK_URL  optional: the data platform's deploy webhook URL,
+#                             from Dokploy (Auto Deploy must be on); without
+#                             it, deploy by hand
+
+name: Build data platform image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/data/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .dockerignore
+      - .gitea/workflows/build-data.yml
+  workflow_dispatch:
+
+env:
+  REGISTRY: gitea.dqc.dev
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Define image
+        id: image
+        run: |
+          # Next to the site's image (the repository's name, dqc/dqc-main) in
+          # the same owner's packages. Registry names must be lowercase.
+          repository=$(echo '${{ gitea.repository }}' | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE=$REGISTRY/${repository%%/*}/dqc-data" >> "$GITHUB_OUTPUT"
+          echo "TAG=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the registry
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY" \
+            -u "$REGISTRY_USERNAME" --password-stdin
+
+      # The two platforms share one build stage, which runs on the runner's own
+      # platform (see the Dockerfile), so this needs no emulation.
+      - name: Build and push
+        run: |
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --tag "${{ steps.image.outputs.IMAGE }}:${{ steps.image.outputs.TAG }}" \
+            --tag "${{ steps.image.outputs.IMAGE }}:latest" \
+            --file apps/data/Dockerfile \
+            --push \
+            .
+
+      - name: Deploy
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_DATA_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "DOKPLOY_DATA_WEBHOOK_URL isn't set, so Dokploy wasn't told to deploy."
+            exit 0
+          fi
+          curl -fsS --max-time 30 -X POST "$DOKPLOY_WEBHOOK_URL"
