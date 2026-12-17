@@ -60,7 +60,7 @@
     "drizzle-kit": "catalog:",
     "jsdom": "^26.0.0",
     "nitro": "catalog:",
-    "tsx": "^4.23.15",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

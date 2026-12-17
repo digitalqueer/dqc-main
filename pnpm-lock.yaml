@@ -227,6 +227,9 @@ catalogs:
     tailwindcss:
       specifier: ^4.3.3
       version: 4.3.3
+    tsx:
+      specifier: ^4.23.15
+      version: 4.23.15
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -314,6 +317,9 @@ importers:
       nitro:
         specifier: 'catalog:'
         version: 3.0.260903-beta
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -460,7 +466,7 @@ importers:
         specifier: 'catalog:'
         version: 3.0.260903-beta
       tsx:
-        specifier: ^4.23.15
+        specifier: 'catalog:'
         version: 4.23.15
       typescript:
         specifier: 'catalog:'
