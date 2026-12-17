@@ -1,3 +1,4 @@
+import { ensure_auth_middleware } from "@dqc/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import {
@@ -7,7 +8,6 @@ import {
   menuSchema,
   toLinkIcon,
 } from "@/lib/menu";
-import { ensure_auth_middleware } from "@/server/middleware/auth.middleware";
 import { menu_middleware } from "@/server/middleware/menu.middleware";
 import { pages_middleware } from "@/server/middleware/pages.middleware";
 

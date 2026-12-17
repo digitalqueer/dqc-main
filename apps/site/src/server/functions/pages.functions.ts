@@ -1,3 +1,4 @@
+import { ensure_auth_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -12,7 +13,6 @@ import {
   readPageBlocks,
 } from "@/lib/pages";
 import { toPublishStatus } from "@/lib/rich-text";
-import { ensure_auth_middleware } from "@/server/middleware/auth.middleware";
 import { media_middleware } from "@/server/middleware/media.middleware";
 import { pages_middleware } from "@/server/middleware/pages.middleware";
 import { projects_middleware } from "@/server/middleware/projects.middleware";

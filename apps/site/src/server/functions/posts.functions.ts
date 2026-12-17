@@ -1,3 +1,4 @@
+import { ensure_auth_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -15,7 +16,6 @@ import {
 } from "@/lib/posts";
 import { hasRichTextContent } from "@/lib/rich-text";
 import { resolveRichTextMedia } from "@/server/media/rich-text-media.server";
-import { ensure_auth_middleware } from "@/server/middleware/auth.middleware";
 import { media_middleware } from "@/server/middleware/media.middleware";
 import { posts_middleware } from "@/server/middleware/posts.middleware";
 

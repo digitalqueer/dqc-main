@@ -1,3 +1,4 @@
+import { ensure_auth_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -10,7 +11,6 @@ import {
   contactRequestsSearchSchema,
   contactSubmissionSchema,
 } from "@/lib/contact";
-import { ensure_auth_middleware } from "@/server/middleware/auth.middleware";
 import { contact_middleware } from "@/server/middleware/contact.middleware";
 import { createMailingContact } from "@/server/resend.server";
 import {
