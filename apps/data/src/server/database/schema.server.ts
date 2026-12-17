@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { JOB_RUN_STATUSES, JOB_TRIGGERS } from "../../lib/jobs";
 import { US_STATE_CODES } from "../../lib/states";
 import {
   TFP_BILL_CATEGORIES,
@@ -111,6 +112,35 @@ export const importRun = pgTable(
   (table) => [index("import_run_started_at_idx").on(table.startedAt)],
 );
 export type ImportRun = typeof importRun.$inferSelect;
+
+// <-- Scheduled jobs (see lib/jobs.ts and server/jobs) -->
+/** One run of a job. */
+export const jobRun = pgTable(
+  "job_run",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** Which job, e.g. "clean-up". */
+    job: text("job").notNull(),
+    trigger: text("trigger", { enum: JOB_TRIGGERS }).notNull(),
+    /** Who ran it from the Jobs page. */
+    startedBy: text("started_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    status: text("status", { enum: JOB_RUN_STATUSES })
+      .default("running")
+      .notNull(),
+    startedAt: timestamp("started_at").defaultNow().notNull(),
+    finishedAt: timestamp("finished_at"),
+    /** What it did, in a sentence, e.g. "Deleted 3 expired sessions…". */
+    summary: text("summary"),
+    /** Why it failed or stopped. */
+    error: text("error"),
+  },
+  (table) => [
+    index("job_run_job_started_at_idx").on(table.job, table.startedAt),
+  ],
+);
+export type JobRun = typeof jobRun.$inferSelect;
 
 // <-- The Trans Formations Project's archive (see lib/tfp.ts) -->
 // Imported from TFP's export (server/tfp/import.server.ts), and never edited
