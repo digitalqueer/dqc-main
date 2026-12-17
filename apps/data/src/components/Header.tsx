@@ -31,6 +31,9 @@ export default function Header() {
             <TanstackLink to="/dashboard/keys" className={NAV_LINK_CLASSES}>
               API Keys
             </TanstackLink>
+            <TanstackLink to="/dashboard/jobs" className={NAV_LINK_CLASSES}>
+              Jobs
+            </TanstackLink>
           </nav>
         )}
       </div>

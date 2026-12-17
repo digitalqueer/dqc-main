@@ -2,7 +2,7 @@
 
 DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server, and it signs people in through DQC's sign-in service with [`@dqc/auth`](../../packages/auth/README.md).
 
-For now it's the archive's tables, the import that fills them, a dashboard that shows what's there, and [an API](#the-api) that serves them to DQC's apps, such as the site's tables.
+For now it's the archive's tables, the import that fills them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs).
 
 ## Getting started
 
@@ -35,15 +35,16 @@ The data platform is **its own application in DQC's sign-in service**, not the s
 
 Run these in `apps/data`, or from the root with `pnpm --filter @dqc/data <script>`.
 
-| Script                     | What it does                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                 | Vite dev server on port 3001                                                                                             |
-| `pnpm build`               | Production build to `.output/`: the server, plus self-contained builds of the migrator and the import in `.output/tools` |
-| `pnpm start`               | Runs the production build. The Docker image runs migrations first; see [Deploying](#deploying).                          |
-| `pnpm typecheck`           | `tsc --noEmit`                                                                                                           |
-| `pnpm run gen-migration`   | Generates a migration in `drizzle/` from changes to the schema                                                           |
-| `pnpm run migrate`         | Applies pending migrations to `DATABASE_URL`                                                                             |
-| `pnpm import:tfp <folder>` | Imports TFP's export from a folder (see [Importing the archive](#importing-the-archive))                                 |
+| Script                     | What it does                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                 | Vite dev server on port 3001                                                                                                    |
+| `pnpm build`               | Production build to `.output/`: the server, plus self-contained builds of the migrator, the import and `job` in `.output/tools` |
+| `pnpm start`               | Runs the production build. The Docker image runs migrations first; see [Deploying](#deploying).                                 |
+| `pnpm typecheck`           | `tsc --noEmit`                                                                                                                  |
+| `pnpm run gen-migration`   | Generates a migration in `drizzle/` from changes to the schema                                                                  |
+| `pnpm run migrate`         | Applies pending migrations to `DATABASE_URL`                                                                                    |
+| `pnpm import:tfp <folder>` | Imports TFP's export from a folder (see [Importing the archive](#importing-the-archive))                                        |
+| `pnpm job [name]`          | Runs a job now and waits for it, or lists the jobs (see [Scheduled jobs](#scheduled-jobs))                                      |
 
 Inside Docker, run them with `docker compose exec -w /app/apps/data data npm run <script>`. The container has no pnpm (only the `install` service does), and npm runs the same scripts.
 
@@ -146,6 +147,33 @@ Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins
 
 `GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, and the queries for its rows and count, in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
 
+## Scheduled jobs
+
+The data platform runs jobs on a schedule, in its own server process, as [Nitro tasks](https://nitro.build/docs/tasks) on a cron. They're for keeping data up to date, such as fetching legislative updates, and for housekeeping. For now there's one:
+
+| Job        | Schedule                      | What it does                                                                                                                            |
+| ---------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `clean-up` | `30 4 * * *`: daily, at 04:30 | Deletes expired sign-in sessions and verifications, and job runs over 90 days old. Import runs are kept: they're the archive's history. |
+
+The **Jobs** page (`/dashboard/jobs`) lists each job with its schedule, its next run and how its latest went, then the latest runs of them all. **Run now** starts a run at once, and the page follows it until it ends. From a terminal, `pnpm job clean-up` runs one and waits for it; in the production container it's `npm run job -- clean-up`. Without a name, it lists the jobs.
+
+### How a run works
+
+- **One run of a job at a time.** A run holds a Postgres advisory lock while it runs, and a run that can't take it doesn't start: Run now says the job is already running, `pnpm job` exits with an error, and a scheduled run logs that it skipped. The lock works across processes and containers on the same database. Every server runs the schedule, so with two (say, during a deploy), a scheduled run also skips if another server ran it that minute.
+- **Every run is recorded** in `job_run`: what started it (the schedule, someone on the Jobs page, or the command line), when it started and finished, and what it did or why it failed. The server's log has a line for each run, with the error's stack if it failed.
+- **A run can be cut off.** A deploy or a restart stops the server and any run in it. Postgres releases the run's lock, and its record is marked **interrupted** the next time the job runs or the Jobs page loads. So a job must be safe to run again after stopping partway, e.g. by writing in one transaction, or by upserting.
+- **Schedules are in the server's time zone**: UTC in the production image and under `docker compose`, and your own when the dev server runs on your machine. The Jobs page shows the next run in your time zone.
+
+### Adding a job
+
+1. **Describe it** in `JOBS` in [`src/lib/jobs.ts`](src/lib/jobs.ts): its name, title, description and schedule, a cron expression ([crontab.guru](https://crontab.guru) explains one). A schedule cron can't read fails the build.
+2. **Write its work** in `src/server/jobs/`: an async function that takes `{ db }` and resolves to a sentence saying what it did, or throws to fail the run. [`clean-up.server.ts`](src/server/jobs/clean-up.server.ts) is one. A job that imports data should also log what it changed, as the archive's import does in `import_run`.
+3. **Add it to `WORK`** in [`jobs.server.ts`](src/server/jobs/jobs.server.ts), which runs, locks and records every job.
+
+[`vite.config.ts`](vite.config.ts) makes each job a Nitro task with its name, all run by one handler ([`task.server.ts`](src/server/jobs/task.server.ts)), and schedules them. Nitro's tasks are still experimental (`experimental.tasks`), so check its release notes when upgrading Nitro.
+
+**In development**, the dev server runs the schedule too. Each time it reloads changed server code, Nitro starts the schedule again without stopping the old one, so at a scheduled time a few "skipped" lines join the run in the log. Only one run happens, with the latest code; restarting the dev server quiets them.
+
 ## Project layout
 
 ```text
@@ -155,12 +183,12 @@ apps/data/
 │                             config and the image's package.json
 ├── drizzle/                  Generated SQL migrations (one folder each)
 ├── drizzle.config.ts         drizzle-kit: schema path, output folder
-├── vite.config.ts            TanStack Start + Nitro + Tailwind + React, on port 3001
+├── vite.config.ts            TanStack Start + Nitro (with the jobs' schedule) + Tailwind + React, on port 3001
 ├── public/                   favicon.ico, and a robots.txt that keeps crawlers out
 └── src/
     ├── components/           Header, Footer, NotFound
-    ├── lib/                  The app's name, the states, and TFP's value lists (safe for the browser)
-    ├── routes/               File routes: login, the dashboard and API keys (under _authenticated), api/auth,
+    ├── lib/                  The app's name, the states, TFP's value lists and the jobs (safe for the browser)
+    ├── routes/               File routes: login, the dashboard, API keys and jobs (under _authenticated), api/auth,
     │                         api/health, and the API under api/v1
     ├── server/
     │   ├── api/              What every API route shares: checking the key, JSON responses and errors
@@ -168,13 +196,15 @@ apps/data/
     │   ├── database/         The schema (with @dqc/auth's tables), the connection and the production migrator
     │   ├── datasets/         The datasets the API serves
     │   ├── functions/        Server functions the routes call
+    │   ├── jobs/             The jobs' work, running them (the lock and the record), their Nitro task and command,
+    │   │                     and the Jobs page's queries
     │   └── tfp/              The archive's checks, its import, the import's command, and the dashboard's queries
     └── styles/styles.css     @dqc/ui's styles
 ```
 
 ## Deploying
 
-Production runs the image built from the [`Dockerfile`](Dockerfile), in the same way as the site's (see [its README](../site/README.md#deploying) for the details): a Gitea Actions runner builds it and pushes it to the registry, and Dokploy pulls it. Each time the container starts, [`docker/start.mjs`](docker/start.mjs) applies pending migrations, then starts the server on port 3000. The image's `HEALTHCHECK` requests `GET /api/health`.
+Production runs the image built from the [`Dockerfile`](Dockerfile), in the same way as the site's (see [its README](../site/README.md#deploying) for the details): a Gitea Actions runner builds it and pushes it to the registry, and Dokploy pulls it. Each time the container starts, [`docker/start.mjs`](docker/start.mjs) applies pending migrations, then starts the server on port 3000, which also runs the [scheduled jobs](#scheduled-jobs): there's nothing to schedule in Dokploy. The image's `HEALTHCHECK` requests `GET /api/health`.
 
 [`.gitea/workflows/build-data.yml`](../../.gitea/workflows/build-data.yml) builds it on each push to `main` that changes the data platform or what it's built from, and pushes it as `gitea.dqc.dev/dqc/dqc-data`, tagged with the short commit hash and `latest`. It uses the same registry secrets as the site's workflow, and its own optional `DOKPLOY_DATA_WEBHOOK_URL`.
 
