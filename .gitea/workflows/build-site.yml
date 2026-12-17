@@ -1,6 +1,8 @@
-# Builds the production image on a runner, pushes it to the Gitea container
-# registry, then (optionally) tells Dokploy to deploy it. Dokploy pulls the
-# image instead of building it, so builds don't take resources from the site.
+# Builds the site's production image (apps/site/Dockerfile) on a runner, pushes
+# it to the Gitea container registry, then (optionally) tells Dokploy to deploy
+# it. Dokploy pulls the image instead of building it, so builds don't take
+# resources from the site. It runs when a push to main changes the site or
+# anything it's built from; other apps in the repository have their own.
 #
 # Secrets (the repository's Settings → Actions → Secrets):
 #   REGISTRY_USERNAME    a Gitea user that can write this repository's packages
@@ -15,11 +17,19 @@
 # `--cache-to type=registry,mode=max`: it would push the build stage's layers
 # too, and its dependency install is about 225 MB.
 
-name: Build image
+name: Build site image
 
 on:
   push:
     branches: [main]
+    paths:
+      - apps/site/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .dockerignore
+      - .gitea/workflows/build-site.yml
   workflow_dispatch:
 
 env:
@@ -36,7 +46,9 @@ jobs:
       - name: Define image
         id: image
         run: |
-          # Registry names must be lowercase.
+          # The repository's name (gitea.dqc.dev/dqc/dqc-main), as before the
+          # monorepo, so Dokploy keeps pulling the same image. Registry names
+          # must be lowercase.
           echo "IMAGE=$REGISTRY/$(echo '${{ gitea.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
           echo "TAG=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -59,6 +71,7 @@ jobs:
             --platform linux/amd64,linux/arm64 \
             --tag "${{ steps.image.outputs.IMAGE }}:${{ steps.image.outputs.TAG }}" \
             --tag "${{ steps.image.outputs.IMAGE }}:latest" \
+            --file apps/site/Dockerfile \
             --push \
             .
 

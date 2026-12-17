@@ -1,20 +1,23 @@
 # Local development stack. `docker compose up`, then open http://localhost:3000.
 #
-#   app       TanStack Start dev server; the source is mounted, so edits hot-reload
+#   app       the site's TanStack Start dev server (apps/site); the repository
+#             is mounted, so edits hot-reload
 #   postgres  database; pending migrations run each time the app starts
 #   rustfs    S3-compatible storage for media; console at http://localhost:9001
 #   imgproxy  renders media straight from the bucket
 #
 # The app still reads the rest of its settings (BETTER_AUTH_*, DQC_*, ...) from
-# .env; the values below replace the same names from there. Every credential
-# here is a fixed dev value for this stack only; never reuse one elsewhere.
+# apps/site/.env; the values below replace the same names from there. Every
+# credential here is a fixed dev value for this stack only; never reuse one
+# elsewhere.
 #
 # To run the dev server on the host instead, start only the database
-# (`docker compose up postgres`) and point DATABASE_URL in .env at it.
+# (`docker compose up postgres`) and point DATABASE_URL in apps/site/.env at it.
 #
 # Host ports can be moved with POSTGRES_PORT, S3_PORT, S3_CONSOLE_PORT and
-# IMGPROXY_PORT (set them in the shell or .env). `docker compose down -v`
-# deletes the database, the uploaded files and the installed node_modules.
+# IMGPROXY_PORT (set them in the shell or in a .env next to this file).
+# `docker compose down -v` deletes the database, the uploaded files and the
+# installed node_modules.
 
 name: dqc-main
 
@@ -29,14 +32,19 @@ services:
   app:
     image: node:26-trixie-slim
     working_dir: /app
-    command: ["sh", "docker/dev-entrypoint.sh"]
+    command: ["sh", "apps/site/docker/dev-entrypoint.sh"]
     init: true
     ports:
       - "3000:3000"
     volumes:
       - .:/app
-      # Linux builds of the dependencies, kept apart from the host's.
-      - app-node-modules:/app/node_modules
+      # Linux builds of the dependencies, kept apart from the host's. pnpm
+      # makes a node_modules at the root and in each workspace package, so
+      # each one needs a volume here (add one with each new package).
+      - node-modules:/app/node_modules
+      - site-node-modules:/app/apps/site/node_modules
+      - pnpm-store:/pnpm-store
+      # npm installs pnpm itself (see the entrypoint).
       - npm-cache:/root/.npm
     environment:
       DATABASE_URL: postgresql://dqc:dqc@postgres:5432/dqc
@@ -124,7 +132,9 @@ services:
       retries: 30
 
 volumes:
-  app-node-modules:
+  node-modules:
+  site-node-modules:
+  pnpm-store:
   npm-cache:
   postgres-data:
   rustfs-data:

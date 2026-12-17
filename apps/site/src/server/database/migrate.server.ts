@@ -1,5 +1,5 @@
 // Production migrations: applies the pending migrations in ./drizzle, the same
-// ones `npm run migrate` (drizzle-kit) applies, with drizzle-orm's own
+// ones `pnpm run migrate` (drizzle-kit) applies, with drizzle-orm's own
 // migrator, so the production image needs neither drizzle-kit nor
 // node_modules. Both record what's applied in the same table
 // (drizzle.__drizzle_migrations), so either can follow the other.

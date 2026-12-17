@@ -8,11 +8,11 @@
   "files": {
     "ignoreUnknown": true,
     "includes": [
-      "src/**",
-      "!src/routeTree.gen.ts",
-      "docker/**",
-      "vite.config.ts",
-      "drizzle.config.ts",
+      "apps/*/src/**",
+      "!apps/*/src/routeTree.gen.ts",
+      "apps/*/docker/**",
+      "apps/*/*.config.ts",
+      "packages/*/src/**",
       "biome.json"
     ]
   },
@@ -34,12 +34,21 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "correctness": {
+        "noUndeclaredDependencies": "error"
+      },
       "nursery": {
         "useTailwindSortedClasses": {
           "level": "info",
           "fix": "safe"
         }
       }
+    },
+    "domains": {
+      "drizzle": "recommended",
+      "react": "recommended",
+      "tailwind": "recommended",
+      "test": "recommended"
     }
   },
   "javascript": {
