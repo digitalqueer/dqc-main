@@ -32,7 +32,7 @@ It's one app in the dqc-main monorepo. The [root README](../../README.md) covers
 | Validation   | Zod 4, shared by forms and server functions                                                                                                              |
 | Forms        | TanStack Form (`@tanstack/react-form-start`)                                                                                                             |
 | Rich text    | [Lexical](https://lexical.dev), stored as its JSON editor state                                                                                          |
-| Auth         | [Better Auth](https://better-auth.com) with a generic OAuth provider (DQC's sign-in service)                                                             |
+| Auth         | [Better Auth](https://better-auth.com) with a generic OAuth provider (DQC's sign-in service), from [`@dqc/auth`](../../packages/auth)                    |
 | Media        | Any S3-compatible bucket (RustFS locally), rendered through [imgproxy](https://imgproxy.net)                                                             |
 | Share images | [satori](https://github.com/vercel/satori) and [resvg](https://github.com/yisibl/resvg-js) (both WebAssembly) draw the link-preview cards                |
 | Styling      | Tailwind CSS v4 and `@tailwindcss/typography`; the shared look and components come from [`@dqc/ui`](../../packages/ui)                                   |
@@ -200,13 +200,12 @@ apps/site/
     │   ├── functions/        Server functions (*.functions.ts): the app's API
     │   ├── middleware/       Function middleware (*.middleware.ts): auth, repositories
     │   ├── repositories/     Database access, one class per table (*.repository.server.ts)
-    │   ├── database/         Drizzle client, schema, relations, migrator
+    │   ├── database/         Drizzle client, schema, migrator
     │   ├── media/            The bucket, imgproxy URLs, and media as pages see it
     │   ├── og/               Share cards: the design, drawing, responses
     │   ├── feed.server.ts    The RSS feed; rich-text-html.server.ts renders its content
     │   ├── page-data.server.ts  What a page's blocks show besides their own fields (team, projects, images)
     │   ├── http.server.ts    The public origin and ETags, for the server routes
-    │   ├── auth.server.ts    Better Auth instance
     │   ├── resend.server.ts  Adds people who opt in to Resend's contacts
     │   ├── turnstile.server.ts  Checks Turnstile tokens with Cloudflare
     │   └── env.server.ts     Environment access
@@ -259,10 +258,11 @@ function Breadcrumb(): string {
 
 ## Authentication
 
-[`src/server/auth.server.ts`](src/server/auth.server.ts) configures Better Auth with the Drizzle adapter and one generic OAuth provider, `dqc`, whose endpoints come from the `DQC_*` variables. `/login` calls `auth_client.signIn.social({ provider: "dqc" })`, and `/api/auth/$` handles the callback.
+Signing in comes from [`@dqc/auth`](../../packages/auth), which every DQC app shares. It configures Better Auth with the Drizzle adapter and one generic OAuth provider, `dqc`, whose endpoints come from the `DQC_*` variables. The site has the route files: `/login` shows the package's `SignInButton`, and `/api/auth/$` hands requests to Better Auth, including the provider's callback.
 
-- **Pages.** [`_authenticated.tsx`](src/routes/_authenticated.tsx) checks the session in `beforeLoad` and redirects to `/login?redirect=…` without one. After signing in, `/login` sends you back there (only to paths on this site), or to `/dashboard`. Everything under `src/routes/_authenticated/` is behind it.
-- **Data.** Each admin server function uses `ensure_auth_middleware` from [`auth.middleware.ts`](src/server/middleware/auth.middleware.ts). The route guard only hides pages, so the middleware is what actually protects the data.
+- **Tables.** Better Auth's `user`, `session`, `account` and `verification` tables are defined in the package. [`schema.server.ts`](src/server/database/schema.server.ts) re-exports them, so the site's migrations create them.
+- **Pages.** [`_authenticated.tsx`](src/routes/_authenticated.tsx) uses the package's `requireSession` as its `beforeLoad`. It redirects to `/login?redirect=…` without a session. After signing in, `/login` sends you back there (only to paths on this site), or to `/dashboard`. Everything under `src/routes/_authenticated/` is behind it.
+- **Data.** Each admin server function uses `ensure_auth_middleware` from `@dqc/auth/middleware`. The route guard only hides pages, so the middleware is what actually protects the data.
 - **Who's an admin.** Any signed-in session counts. Who can sign in is decided by the dqc-main application's settings in DQC's sign-in service, not by this app.
 - **Signing out** (the footer's button) ends the session here and at the provider (`DQC_END_SESSION_URL`), then comes back to `/`. The footer's 🏳️‍🌈 is the way in to `/login`.
 

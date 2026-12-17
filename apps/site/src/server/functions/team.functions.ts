@@ -1,3 +1,4 @@
+import { ensure_auth_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -9,7 +10,6 @@ import {
   teamMemberUpdateSchema,
   teamReorderSchema,
 } from "@/lib/team";
-import { ensure_auth_middleware } from "@/server/middleware/auth.middleware";
 import { team_middleware } from "@/server/middleware/team.middleware";
 
 // <-- Admin -->

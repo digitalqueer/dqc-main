@@ -3,7 +3,7 @@ import {
   getRequestHeaders,
   setResponseStatus,
 } from "@tanstack/react-start/server";
-import { auth } from "../auth.server";
+import { auth } from "./auth.server";
 
 /** Adds `session` and `user` to the context when signed in; for functions that work either way. */
 export const auth_fn_middleware = createMiddleware({ type: "function" }).server(

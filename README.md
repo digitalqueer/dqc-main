@@ -2,10 +2,11 @@
 
 The Digital Queer Collective's apps, in one pnpm workspace.
 
-| Path                         | What it is                                                                                                        |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [`apps/site`](apps/site)     | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md))           |
-| [`packages/ui`](packages/ui) | `@dqc/ui`: the components, form fields, styles and fonts the apps share (see [its README](packages/ui/README.md)) |
+| Path                             | What it is                                                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [`apps/site`](apps/site)         | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md))           |
+| [`packages/auth`](packages/auth) | `@dqc/auth`: signing in through DQC's sign-in service, for every app (see [its README](packages/auth/README.md))  |
+| [`packages/ui`](packages/ui)     | `@dqc/ui`: the components, form fields, styles and fonts the apps share (see [its README](packages/ui/README.md)) |
 
 ## Getting started
 

@@ -44,6 +44,7 @@ services:
       - node-modules:/app/node_modules
       - site-node-modules:/app/apps/site/node_modules
       - ui-node-modules:/app/packages/ui/node_modules
+      - auth-node-modules:/app/packages/auth/node_modules
       - pnpm-store:/pnpm-store
       # npm installs pnpm itself (see the entrypoint).
       - npm-cache:/root/.npm
@@ -136,6 +137,7 @@ volumes:
   node-modules:
   site-node-modules:
   ui-node-modules:
+  auth-node-modules:
   pnpm-store:
   npm-cache:
   postgres-data:
