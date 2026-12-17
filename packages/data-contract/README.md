@@ -15,7 +15,7 @@ Every request needs an API key, made on the data platform's **API keys** page, i
 | `GET /api/v1/datasets/{id}/rows?page=1&pageSize=25` | `DatasetRows`: one page of rows, in the dataset's own order              |
 
 - **A `Dataset`** has an `id` (e.g. `tfp-bills`), a `name`, a `description`, its `source`, when it was last `updatedAt`, its `rowCount`, and its `columns`.
-- **Each column** has a `key`, a `label`, and a `type`: `text`, `number`, `date` (`YYYY-MM-DD`), `url` or `list` (an array of strings). Any value can be `null`.
+- **Each column** has a `key`, a `label`, and a `type`: `text`, `number`, `date` (`YYYY-MM-DD`), `url` (an `http` or `https` link) or `list` (an array of strings). Any value can be `null`.
 - **A row** is an object with a value for each column's key.
 - **Pages** count from 1. `pageSize` is 25 unless the request says otherwise, and at most 100. `DatasetRows` also gives the `total` number of rows and the `pageCount`.
 - **Errors** have the body `{ error: { code, message } }`. The codes are `unauthorized` (401), `rate_limited` (429), `not_found` (404), `bad_request` (400) and `internal_error` (500).

@@ -15,6 +15,7 @@
     "@better-auth/api-key": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@dqc/auth": "workspace:*",
+    "@dqc/data-contract": "workspace:*",
     "@dqc/ui": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-router": "catalog:",
