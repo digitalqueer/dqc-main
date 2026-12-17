@@ -103,7 +103,7 @@ docker exec <container> npm run import:tfp -- /tmp/tfp
 [`archive.server.ts`](src/server/tfp/archive.server.ts) checks every record before anything is written. Any of these stops the import, with every problem listed (the first 20, then a count):
 
 - a field the import doesn't know, or a required one that's missing
-- a value outside the value lists, an unknown state, a malformed id, link or date
+- a value outside the value lists, an unknown state, a malformed id, link or date. Links must be `http` or `https`; one typed without its scheme (`docs.legis.wisconsin.gov/...`) gets `https://`.
 - an id or a newsletter link that's listed twice
 - a bill whose sponsors, contacts or votes name a legislator `reps.json` doesn't have
 - a legislator listed as voting both yea and nay on a bill
