@@ -46,6 +46,7 @@ x-workspace-volumes: &workspace-volumes
   - data-node-modules:/app/apps/data/node_modules
   - ui-node-modules:/app/packages/ui/node_modules
   - auth-node-modules:/app/packages/auth/node_modules
+  - data-contract-node-modules:/app/packages/data-contract/node_modules
   # pnpm's store and npm's cache, for the install service; the apps don't use
   # them, but one list is simpler than two.
   - pnpm-store:/pnpm-store
@@ -176,6 +177,7 @@ volumes:
   data-node-modules:
   ui-node-modules:
   auth-node-modules:
+  data-contract-node-modules:
   pnpm-store:
   npm-cache:
   postgres-data:
