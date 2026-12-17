@@ -1,3 +1,4 @@
+import { ToastProvider } from "@dqc/ui/Toast";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
@@ -10,7 +11,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      // Signed-in pages and, later, the API; nothing belongs in search results.
+      // Signed-in pages and the API; nothing belongs in search results.
       { name: "robots", content: "noindex" },
     ],
     links: [
@@ -29,7 +30,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="root flex min-h-dvh flex-col bg-neutral-900 text-neutral-100">
         <Header />
-        {children}
+        <ToastProvider placement="top">{children}</ToastProvider>
         <Footer />
         <Scripts />
       </body>

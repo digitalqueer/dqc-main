@@ -1,5 +1,5 @@
 import type { MediaViewStore } from "@/components/rich-text/mediaViewStore";
-import type { PageBlock } from "@/lib/pages";
+import type { PageBlock, PageData } from "@/lib/pages";
 
 /** What the page editor hands each block's fields. */
 export interface BlockFieldsProps<T extends PageBlock> {
@@ -15,4 +15,6 @@ export interface BlockFieldsProps<T extends PageBlock> {
   reveal_errors: number;
   /** Shared by every text block and the preview, so images load once. */
   media_store: MediaViewStore;
+  /** What the preview shows besides the blocks, e.g. the datasets a table can show. */
+  preview_data: PageData;
 }

@@ -67,6 +67,23 @@ const optionalText = z
   .nullish()
   .transform((value) => value?.trim() || null);
 const isoDate = z.iso.date();
+/** A link to a web page: http or https, nothing else. */
+const webUrl = z.url({ protocol: /^https?$/ });
+/**
+ * An optional link to a web page. A few were typed without their scheme
+ * (`docs.legis.wisconsin.gov/...`), and get https://.
+ */
+const optionalWebUrl = optionalText.transform((link, context) => {
+  if (!link) return null;
+  const result = webUrl.safeParse(
+    /^[a-z][a-z0-9+.-]*:/i.test(link) ? link : `https://${link}`,
+  );
+  if (!result.success) {
+    context.addIssue({ code: "custom", message: `Not a web link: "${link}"` });
+    return z.NEVER;
+  }
+  return result.data;
+});
 
 const stateCode = z.string().transform((name, context) => {
   const code = stateCodeFromName(name);
@@ -89,7 +106,7 @@ const billSchema = z
     progress: z.enum(TFP_BILL_PROGRESS),
     categories: z.array(z.enum(TFP_BILL_CATEGORIES)),
     summary: optionalText,
-    informationLink: z.url(),
+    informationLink: webUrl,
     lastActivityDate: isoDate,
     sponsors: z.array(airtableId),
     representativesToContact: z.array(airtableId),
@@ -135,7 +152,7 @@ const legislatorSchema = z.strictObject({
     .nullish()
     .transform((id) => id || null),
   email: optionalText,
-  website: optionalText,
+  website: optionalWebUrl,
   facebook: optionalText,
   twitter: optionalText,
   capitolPhoneNumber: optionalText,
@@ -154,7 +171,7 @@ const newsletterSchema = z.strictObject({
       return `${year}-${month}-${day}`;
     })
     .pipe(isoDate),
-  link: z.url().transform(withoutSubscriberId),
+  link: webUrl.transform(withoutSubscriberId),
   description: z.array(requiredText).nullable(),
 });
 

@@ -2,7 +2,7 @@
 
 DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server, and it signs people in through DQC's sign-in service with [`@dqc/auth`](../../packages/auth/README.md).
 
-For now it's the archive's tables, the import that fills them, and a dashboard that shows what's there. A public, versioned API under `/api` comes next.
+For now it's the archive's tables, the import that fills them, a dashboard that shows what's there, and [an API](#the-api) that serves them to DQC's apps, such as the site's tables.
 
 ## Getting started
 
@@ -103,7 +103,7 @@ docker exec <container> npm run import:tfp -- /tmp/tfp
 [`archive.server.ts`](src/server/tfp/archive.server.ts) checks every record before anything is written. Any of these stops the import, with every problem listed (the first 20, then a count):
 
 - a field the import doesn't know, or a required one that's missing
-- a value outside the value lists, an unknown state, a malformed id, link or date
+- a value outside the value lists, an unknown state, a malformed id, link or date. Links must be `http` or `https`; one typed without its scheme (`docs.legis.wisconsin.gov/...`) gets `https://`.
 - an id or a newsletter link that's listed twice
 - a bill whose sponsors, contacts or votes name a legislator `reps.json` doesn't have
 - a legislator listed as voting both yea and nay on a bill
@@ -116,6 +116,35 @@ docker exec <container> npm run import:tfp -- /tmp/tfp
 - **One import at a time.** It takes a Postgres advisory lock, and a second import fails at once instead of waiting.
 
 **Every run is logged** in `import_run` (in the `public` schema): its source (`tfp-archive`), when it started and finished, whether it succeeded, the counts for each kind of record, and the error if it failed. The dashboard shows the latest runs.
+
+## The API
+
+`/api/v1` serves the datasets as JSON to DQC's own apps, a page of rows at a time. Its requests, responses and errors are written down in [`@dqc/data-contract`](../../packages/data-contract/README.md), which also has the typed client the site uses.
+
+```sh
+curl -H "x-api-key: dqcd_…" "http://localhost:3001/api/v1/datasets/tfp-bills/rows?pageSize=2"
+```
+
+### Keys
+
+Every request needs a key, in the `x-api-key` header. Keys are made on the **API Keys** page (`/dashboard/keys`), which anyone who can sign in can use:
+
+- **A key is shown once**, when it's made. The database keeps only its hash, and the page lists each key by its name and first characters (`dqcd_` and six more).
+- **Give each app its own key**, named for it, so one can be revoked without breaking the others. A key can expire after 30, 90 or 365 days, or never.
+- **Revoking a key** (its trash button) stops it at once: the next request with it gets a 401.
+- **Each key can make 600 requests a minute.** Past that, the API answers 429 with a `retry-after` header.
+
+Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins/api-key) ([`api-keys.server.ts`](src/server/api-keys/api-keys.server.ts)), stored in the `api_key` table. `@better-auth/api-key` must be the same version as `better-auth` (see the catalog in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml)).
+
+### The datasets
+
+| Dataset           | Rows                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `tfp-bills`       | The archive's bills, with how far each got. Newest activity first.    |
+| `tfp-legislators` | Its legislators, with their district and how to reach them. By state. |
+| `tfp-newsletters` | Its newsletters, with their headlines. Newest first.                  |
+
+`GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, and the queries for its rows and count, in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
 
 ## Project layout
 
@@ -131,9 +160,13 @@ apps/data/
 └── src/
     ├── components/           Header, Footer, NotFound
     ├── lib/                  The app's name, the states, and TFP's value lists (safe for the browser)
-    ├── routes/               File routes: login, the dashboard (under _authenticated), api/auth and api/health
+    ├── routes/               File routes: login, the dashboard and API keys (under _authenticated), api/auth,
+    │                         api/health, and the API under api/v1
     ├── server/
+    │   ├── api/              What every API route shares: checking the key, JSON responses and errors
+    │   ├── api-keys/         Making, listing and revoking keys
     │   ├── database/         The schema (with @dqc/auth's tables), the connection and the production migrator
+    │   ├── datasets/         The datasets the API serves
     │   ├── functions/        Server functions the routes call
     │   └── tfp/              The archive's checks, its import, the import's command, and the dashboard's queries
     └── styles/styles.css     @dqc/ui's styles

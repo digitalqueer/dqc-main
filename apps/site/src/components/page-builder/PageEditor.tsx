@@ -42,6 +42,7 @@ import {
 } from "@/lib/pages";
 import type { PublishStatus } from "@/lib/rich-text";
 import { ActionsFields } from "./fields/ActionsFields";
+import { DatasetTableFields } from "./fields/DatasetTableFields";
 import { DefinitionFields } from "./fields/DefinitionFields";
 import { LedeFields } from "./fields/LedeFields";
 import { LinkRibbonFields } from "./fields/LinkRibbonFields";
@@ -69,6 +70,8 @@ function BlockFields(props: BlockFieldsProps<PageBlock>) {
       return <ProjectListFields {...props} block={block} />;
     case "team_list":
       return <TeamListFields {...props} block={block} />;
+    case "dataset_table":
+      return <DatasetTableFields {...props} block={block} />;
   }
 }
 
@@ -85,7 +88,7 @@ interface PageEditorProps {
   /** Controlled: update it with each status `on_status_change` reports. */
   status: PublishStatus;
   on_status_change: (status: PublishStatus) => void;
-  /** What the preview's blocks need (the team, the bios' images). */
+  /** What the preview's blocks need (the team, the bios' images, the datasets). */
   preview_data: PageData;
   save_draft: (content: PageContent) => Promise<PublishStatus>;
   publish: (content: PageContent) => Promise<PublishStatus>;
@@ -283,6 +286,7 @@ export function PageEditor({
                 on_normalize={on_normalize}
                 reveal_errors={reveal_errors}
                 media_store={media_store}
+                preview_data={preview_data}
               />
             </PageBlockItem>
           )}

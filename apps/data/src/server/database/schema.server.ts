@@ -1,6 +1,8 @@
 // The data platform's tables. drizzle-kit reads this file to generate the
 // migrations in ./drizzle.
+import { user } from "@dqc/auth/schema";
 import {
+  boolean,
   date,
   index,
   integer,
@@ -28,6 +30,55 @@ import {
 // Better Auth's tables, from @dqc/auth. Exported here so drizzle-kit's
 // migrations create them in this database.
 export { account, session, user, verification } from "@dqc/auth/schema";
+
+// <-- API keys -->
+/**
+ * Keys for the API (/api/v1), made on the API keys page. Better Auth's API
+ * key plugin reads and writes this table by its field names (see
+ * server/api-keys/api-keys.server.ts). Only a hash of each key is kept: the
+ * key itself is shown once, when it's made.
+ */
+export const apiKey = pgTable(
+  "api_key",
+  {
+    id: text("id").primaryKey(),
+    /** The plugin's configuration it was made with; there's one, "default". */
+    configId: text("config_id").default("default").notNull(),
+    /** What it's for, e.g. "dqc.dev". */
+    name: text("name"),
+    /** The key's first characters, to tell keys apart. */
+    start: text("start"),
+    /** The user who made it. */
+    referenceId: text("reference_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    prefix: text("prefix"),
+    /** A hash of the key. */
+    key: text("key").notNull(),
+    refillInterval: integer("refill_interval"),
+    refillAmount: integer("refill_amount"),
+    lastRefillAt: timestamp("last_refill_at"),
+    enabled: boolean("enabled").default(true).notNull(),
+    /** Requests allowed per window (see api-keys.server.ts). */
+    rateLimitEnabled: boolean("rate_limit_enabled").default(true).notNull(),
+    rateLimitTimeWindow: integer("rate_limit_time_window"),
+    rateLimitMax: integer("rate_limit_max"),
+    requestCount: integer("request_count").default(0).notNull(),
+    remaining: integer("remaining"),
+    /** When it was last used. */
+    lastRequest: timestamp("last_request"),
+    expiresAt: timestamp("expires_at"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+    permissions: text("permissions"),
+    metadata: text("metadata"),
+  },
+  (table) => [
+    index("api_key_key_idx").on(table.key),
+    index("api_key_reference_id_idx").on(table.referenceId),
+    index("api_key_config_id_idx").on(table.configId),
+  ],
+);
 
 // <-- Imports -->
 export const IMPORT_STATUSES = ["running", "succeeded", "failed"] as const;

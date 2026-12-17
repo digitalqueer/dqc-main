@@ -1,6 +1,7 @@
 // Server-only: what a page's blocks need besides their own fields (see
 // PageData in lib/pages.ts), loaded with the page so it renders in one go.
 import { type PageBlock, type PageData, PROJECT_LIST_MAX } from "../lib/pages";
+import { loadPageDatasets } from "./data-api.server";
 import { getServerEnv } from "./env.server";
 import { resolveRichTextMedia } from "./media/rich-text-media.server";
 import type { MediaRepository } from "./repositories/media.repository.server";
@@ -18,10 +19,11 @@ interface PageDataSources {
  * The data for `blocks`, each part loaded only when a block shows it: the
  * published team for a team list, the first active projects for a projects
  * block (as many as the longest one lists), the Turnstile key for a contact
- * button, and every image the page shows (its text blocks' and the bios'),
- * in one lookup. With `for_any_block`, it's loaded for every block type, at
- * the most a block can show, for the editor's preview of blocks that haven't
- * been added yet.
+ * button, every image the page shows (its text blocks' and the bios'), in one
+ * lookup, and the first page of each table, from the data platform. With
+ * `for_any_block`, it's loaded for every block type, at the most a block can
+ * show, for the editor's preview of blocks that haven't been added yet; for
+ * tables, that's the list of datasets, for their fields.
  */
 export async function loadPageData(
   sources: PageDataSources,
@@ -43,9 +45,10 @@ export async function loadPageData(
       block.actions.some((action) => action.kind === "contact"),
     );
 
-  const [team_rows, project_rows] = await Promise.all([
+  const [team_rows, project_rows, datasets] = await Promise.all([
     has_team ? sources.team.listPublishedTeamMembers() : [],
     project_limit > 0 ? sources.projects.listActiveProjects(project_limit) : [],
+    loadPageDatasets(of_type("dataset_table"), { for_editor: for_any_block }),
   ]);
   // The query only returns published bios; this narrows the type.
   const team = team_rows.flatMap(({ bio, ...member }) =>
@@ -68,5 +71,5 @@ export async function loadPageData(
     ...of_type("rich_text").map((block) => block.content),
     ...team.map((member) => member.bio),
   ]);
-  return { team, projects, contact: { turnstile_site_key }, media };
+  return { team, projects, contact: { turnstile_site_key }, media, datasets };
 }

@@ -2,8 +2,14 @@
 // shared by the page server functions, the admin page editor and the public
 // renderer. Nothing here may touch server-only APIs. Keep imports relative:
 // drizzle-kit loads the database schema, which imports from here.
+import { datasetIdSchema } from "@dqc/data-contract";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import {
+  DATASET_TABLE_PAGE_SIZES,
+  type DatasetTableSettings,
+  type PageDatasets,
+} from "./dataset-tables";
 import {
   isSafeUrl,
   type RichTextDocument,
@@ -254,6 +260,25 @@ export const teamListBlockSchema = z.object({
   ),
 });
 
+/**
+ * A dataset from DQC's data platform as a table, a page of rows at a time,
+ * e.g. the TFP archive's bills. Its rows load with the page.
+ */
+export const datasetTableBlockSchema = z.object({
+  id: blockId,
+  type: z.literal("dataset_table"),
+  heading: optionalBlockText(100),
+  /** The dataset's id, e.g. "tfp-bills". Blank until one is picked. */
+  dataset: z
+    .string()
+    .refine((value) => datasetIdSchema.safeParse(value).success, {
+      message: "Pick a dataset",
+    }),
+  /** Which of its columns to show, by key. Empty shows every column. */
+  columns: z.array(z.string().min(1).max(64)).max(50),
+  pageSize: z.literal(DATASET_TABLE_PAGE_SIZES),
+}) satisfies z.ZodType<DatasetTableSettings>;
+
 export const pageBlockSchema = z.discriminatedUnion("type", [
   ledeBlockSchema,
   definitionBlockSchema,
@@ -262,6 +287,7 @@ export const pageBlockSchema = z.discriminatedUnion("type", [
   actionsBlockSchema,
   projectListBlockSchema,
   teamListBlockSchema,
+  datasetTableBlockSchema,
 ]);
 export type PageBlock = z.output<typeof pageBlockSchema>;
 export type PageBlockType = PageBlock["type"];
@@ -279,6 +305,7 @@ export const PAGE_BLOCK_TYPES = [
   "link_ribbon",
   "project_list",
   "team_list",
+  "dataset_table",
 ] as const satisfies readonly PageBlockType[];
 
 export const PAGE_BLOCK_LABELS: Record<PageBlockType, string> = {
@@ -289,6 +316,7 @@ export const PAGE_BLOCK_LABELS: Record<PageBlockType, string> = {
   link_ribbon: "Links",
   project_list: "Projects",
   team_list: "Team",
+  dataset_table: "Table",
 };
 
 /** Shown in the "Add block" menu. */
@@ -300,6 +328,7 @@ export const PAGE_BLOCK_DESCRIPTIONS: Record<PageBlockType, string> = {
   link_ribbon: "A row of links with icons, e.g. social and donation links",
   project_list: "The first few active projects",
   team_list: "Everyone with a published bio",
+  dataset_table: "A dataset from DQC's data platform, a page at a time",
 };
 
 /** A new, empty block of `type`, as the editor adds it. */
@@ -333,6 +362,8 @@ export function newPageBlock(type: PageBlockType): PageBlock {
       };
     case "team_list":
       return { id, type, heading: "Our Team", anchor: "our-team" };
+    case "dataset_table":
+      return { id, type, heading: "", dataset: "", columns: [], pageSize: 25 };
   }
 }
 
@@ -358,6 +389,8 @@ export function pageBlockSummary(block: PageBlock) {
       return toPlainText(block.content, 90);
     case "team_list":
       return block.heading.trim();
+    case "dataset_table":
+      return block.heading.trim() || block.dataset;
   }
 }
 
@@ -416,13 +449,15 @@ export interface PageProject {
 /**
  * What a page's blocks need besides their own fields, loaded on the server
  * with the page: the published team, the active projects, the contact form's
- * Turnstile key (null while it's off), and every image the page shows.
+ * Turnstile key (null while it's off), every image the page shows, and its
+ * tables' first pages.
  */
 export interface PageData {
   team: PageTeamMember[];
   projects: PageProject[];
   contact: { turnstile_site_key: string | null };
   media: RichTextMediaMap;
+  datasets: PageDatasets;
 }
 
 // <-- Server function inputs -->
