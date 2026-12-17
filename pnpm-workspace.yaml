@@ -25,6 +25,9 @@ publicHoistPattern:
 # the router in particular must not be installed twice. Add a dependency here
 # once a second package needs it.
 catalog:
+  # Exactly better-auth's version: each release of the plugin needs the
+  # better-auth, better-call and @better-auth/utils of the same release.
+  "@better-auth/api-key": 1.7.6
   "@better-auth/drizzle-adapter": ^1.7.6
   "@tailwindcss/vite": ^4.3.3
   "@tanstack/react-form-start": ^1.33.5
