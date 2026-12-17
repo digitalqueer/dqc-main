@@ -1,8 +1,11 @@
+import { useConfirm } from "@dqc/ui/AlertDialog";
+import Dialog from "@dqc/ui/Dialog";
+import { Form } from "@dqc/ui/Form";
+import { useAppForm } from "@dqc/ui/form";
+import { LocalTime } from "@dqc/ui/LocalTime";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { Form } from "@/components/_ui/Form";
-import { useAppForm } from "@/forms/context.form";
 import {
   formatBytes,
   type MediaDetailsInput,
@@ -14,9 +17,6 @@ import {
   getMediaUsage,
   updateMediaDetails,
 } from "@/server/functions/media.functions";
-import { useConfirm } from "../_ui/AlertDialog";
-import Dialog from "../_ui/Dialog";
-import { LocalTime } from "../_ui/LocalTime";
 import { useMutationFeedback } from "../forms/useMutationFeedback";
 import { MediaImage } from "./MediaImage";
 import type { MediaItem } from "./MediaLibraryItem";

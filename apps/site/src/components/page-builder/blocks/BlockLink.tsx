@@ -1,8 +1,8 @@
+import type { buttonVariants } from "@dqc/ui/Button";
+import Link from "@dqc/ui/Link";
 import type { LinkComponentProps } from "@tanstack/react-router";
 import type { VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
-import type { buttonVariants } from "@/components/_ui/Button";
-import Link from "@/components/_ui/Link";
 import { isSafeUrl } from "@/lib/rich-text";
 
 interface BlockLinkProps extends VariantProps<typeof buttonVariants> {

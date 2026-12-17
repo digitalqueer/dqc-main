@@ -21,8 +21,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { v7 as uuidv7 } from "uuid";
-import type { Prettify } from "@/lib/utils";
 import Button from "./Button";
+import type { Prettify } from "./utils";
 
 type ToastType = "basic" | "success" | "warning" | "danger";
 

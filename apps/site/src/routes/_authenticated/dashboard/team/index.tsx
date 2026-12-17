@@ -1,3 +1,8 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import Main from "@dqc/ui/Main";
+import { SortableList } from "@dqc/ui/SortableList";
+import { useToast } from "@dqc/ui/Toast";
 import {
   createFileRoute,
   useNavigate,
@@ -6,11 +11,6 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { UserPlusIcon } from "lucide-react";
 import { useState } from "react";
-import Button from "@/components/_ui/Button";
-import Dialog from "@/components/_ui/Dialog";
-import Main from "@/components/_ui/Main";
-import { SortableList } from "@/components/_ui/SortableList";
-import { useToast } from "@/components/_ui/Toast";
 import { TeamMemberForm } from "@/components/forms/TeamMemberForm";
 import {
   type TeamMemberAdminItem,

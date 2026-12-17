@@ -1,5 +1,5 @@
+import Button from "@dqc/ui/Button";
 import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
-import Button from "@/components/_ui/Button";
 
 interface ListItemControlsProps {
   /** e.g. "link 2", for the buttons' names. */

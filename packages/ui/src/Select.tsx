@@ -1,7 +1,7 @@
 import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
 import { CONTROL_CLASSES, SINGLE_LINE_CONTROL_HEIGHT } from "./InputField";
+import { cn } from "./utils";
 
 interface SelectProps extends ComponentProps<"select"> {
   /** Classes for the wrapper (e.g. width or margins); `className` styles the <select>. */

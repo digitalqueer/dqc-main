@@ -1,5 +1,5 @@
+import { useToast } from "@dqc/ui/Toast";
 import { isNotFound } from "@tanstack/react-router";
-import { useToast } from "@/components/_ui/Toast";
 
 export interface RecordFormProps<T> {
   /** The record being edited; omit to create a new one. */

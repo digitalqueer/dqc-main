@@ -1,9 +1,9 @@
+import { useConfirm } from "@dqc/ui/AlertDialog";
+import { Form } from "@dqc/ui/Form";
+import { useAppForm } from "@dqc/ui/form";
 import { useServerFn } from "@tanstack/react-start";
 import { FilePlusIcon } from "lucide-react";
 import { useRef } from "react";
-import { useConfirm } from "@/components/_ui/AlertDialog";
-import { Form } from "@/components/_ui/Form";
-import { useAppForm } from "@/forms/context.form";
 import {
   POST_KIND_LABELS,
   POST_KIND_PATHS,

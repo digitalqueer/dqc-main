@@ -9,8 +9,8 @@ import {
   useMemo,
   useState,
 } from "react";
-import { cn } from "@/lib/utils";
 import Button from "./Button";
+import { cn } from "./utils";
 
 const DetailsContext = createContext<{
   itemIds: string[];

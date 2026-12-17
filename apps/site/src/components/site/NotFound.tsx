@@ -1,8 +1,8 @@
+import Link from "@dqc/ui/Link";
+import Main from "@dqc/ui/Main";
+import { cn } from "@dqc/ui/utils";
 import type { ComponentProps, CSSProperties } from "react";
 import { getSite } from "@/lib/site";
-import { cn } from "@/lib/utils";
-import Link from "./Link";
-import Main from "./Main";
 
 /**
  * The site's logo, drawn in characters (lib/sites.ts). It's shown at its

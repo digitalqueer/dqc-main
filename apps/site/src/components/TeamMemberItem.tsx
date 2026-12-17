@@ -1,11 +1,11 @@
+import Button from "@dqc/ui/Button";
+import Link from "@dqc/ui/Link";
+import { LocalTime } from "@dqc/ui/LocalTime";
+import type { SortableHandleProps } from "@dqc/ui/SortableList";
+import { cn } from "@dqc/ui/utils";
 import { GripIcon, NotebookPenIcon, PencilLineIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
 import type { listTeamMembers } from "@/server/functions/team.functions";
-import Button from "./_ui/Button";
-import Link from "./_ui/Link";
-import { LocalTime } from "./_ui/LocalTime";
-import type { SortableHandleProps } from "./_ui/SortableList";
 
 export type TeamMemberAdminItem = Awaited<
   ReturnType<typeof listTeamMembers>

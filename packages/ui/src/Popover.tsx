@@ -20,8 +20,8 @@ import {
   useContext,
   useState,
 } from "react";
-import Button, { type ButtonProps } from "@/components/_ui/Button";
-import { cn } from "@/lib/utils";
+import Button, { type ButtonProps } from "./Button";
+import { cn } from "./utils";
 
 /**
  * A non-modal dialog anchored to its trigger button, for small forms and

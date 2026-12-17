@@ -1,5 +1,5 @@
-import Prose from "@/components/_ui/Prose";
-import { PublishedDate } from "@/components/_ui/PublishedDate";
+import Prose from "@dqc/ui/Prose";
+import { PublishedDate } from "@dqc/ui/PublishedDate";
 import { RichTextRenderer } from "@/components/rich-text/RichTextRenderer";
 import { pageMeta } from "@/lib/share";
 import type { getPublishedPost } from "@/server/functions/posts.functions";

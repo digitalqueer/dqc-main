@@ -1,6 +1,6 @@
+import Main from "@dqc/ui/Main";
+import Prose from "@dqc/ui/Prose";
 import { createFileRoute } from "@tanstack/react-router";
-import Main from "@/components/_ui/Main";
-import Prose from "@/components/_ui/Prose";
 import { RichTextRenderer } from "@/components/rich-text/RichTextRenderer";
 import { pageMeta } from "@/lib/share";
 import { getPublishedProjectPage } from "@/server/functions/projects.functions";

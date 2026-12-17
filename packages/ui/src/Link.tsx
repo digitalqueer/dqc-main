@@ -4,8 +4,8 @@ import {
 } from "@tanstack/react-router";
 import type { VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "./Button";
+import { cn } from "./utils";
 
 export type LinkProps = LinkComponentProps &
   VariantProps<typeof buttonVariants> & { children: ReactNode };

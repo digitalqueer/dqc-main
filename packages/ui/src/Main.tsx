@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
 import Breadcrumbs from "./Breadcrumbs";
+import { cn } from "./utils";
 
 interface MainProps extends ComponentProps<"div"> {}
 

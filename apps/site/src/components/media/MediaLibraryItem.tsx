@@ -1,5 +1,5 @@
+import { cn } from "@dqc/ui/utils";
 import { CheckIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { getMediaLibrary } from "@/server/functions/media.functions";
 
 type MediaLibrary = Awaited<ReturnType<typeof getMediaLibrary>>;

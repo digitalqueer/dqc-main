@@ -13,8 +13,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import Button, { type ButtonProps } from "@/components/_ui/Button";
-import { cn } from "@/lib/utils";
+import Button, { type ButtonProps } from "./Button";
+import { cn } from "./utils";
 
 // The Invoker Commands API (`<button command="show-modal" commandfor="id">`)
 // opens and closes the <dialog> without JavaScript. React passes the

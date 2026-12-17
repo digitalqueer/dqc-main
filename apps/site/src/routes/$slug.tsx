@@ -1,6 +1,6 @@
+import Main from "@dqc/ui/Main";
+import Prose from "@dqc/ui/Prose";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import Main from "@/components/_ui/Main";
-import Prose from "@/components/_ui/Prose";
 import { PageBlocks } from "@/components/page-builder/PageBlocks";
 import { isPageSlug, pagePathForSlug } from "@/lib/pages";
 import { pageMeta } from "@/lib/share";

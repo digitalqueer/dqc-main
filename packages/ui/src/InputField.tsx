@@ -1,7 +1,7 @@
 import type { AnyFieldApi } from "@tanstack/react-form-start";
 import type { ComponentProps } from "react";
-import { useFormFieldId } from "@/hooks/useFormFieldId";
-import { cn } from "@/lib/utils";
+import { useFormFieldId } from "./useFormFieldId";
+import { cn } from "./utils";
 
 /**
  * Height for one-line controls: a line of text + py-1 + the 1px borders, i.e.

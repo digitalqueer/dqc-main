@@ -1,3 +1,6 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import Main from "@dqc/ui/Main";
 import {
   createFileRoute,
   notFound,
@@ -7,9 +10,6 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { PencilLineIcon } from "lucide-react";
 import { useState } from "react";
-import Button from "@/components/_ui/Button";
-import Dialog from "@/components/_ui/Dialog";
-import Main from "@/components/_ui/Main";
 import { PostForm } from "@/components/forms/PostForm";
 import { PostViewLink } from "@/components/PostSummaryItem";
 import { PublishingEditor } from "@/components/rich-text/PublishingEditor";

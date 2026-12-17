@@ -1,7 +1,7 @@
+import { useConfirm } from "@dqc/ui/AlertDialog";
+import { useToast } from "@dqc/ui/Toast";
 import { useState } from "react";
 import type { PublishStatus } from "@/lib/rich-text";
-import { useConfirm } from "../_ui/AlertDialog";
-import { useToast } from "../_ui/Toast";
 
 export type PublishAction = "save" | "publish" | "unpublish";
 

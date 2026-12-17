@@ -2,6 +2,12 @@
 // remove blocks, preview the draft as the public will see it, and save or
 // publish it. Like PublishingEditor, the draft is saved separately from
 // what's published.
+
+import { useConfirm } from "@dqc/ui/AlertDialog";
+import Dropdown from "@dqc/ui/Dropdown";
+import Prose from "@dqc/ui/Prose";
+import { SortableList } from "@dqc/ui/SortableList";
+import { useToast } from "@dqc/ui/Toast";
 import { PlusIcon } from "lucide-react";
 import {
   type ReactNode,
@@ -11,11 +17,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useConfirm } from "@/components/_ui/AlertDialog";
-import Dropdown from "@/components/_ui/Dropdown";
-import Prose from "@/components/_ui/Prose";
-import { SortableList } from "@/components/_ui/SortableList";
-import { useToast } from "@/components/_ui/Toast";
 import { PublishingHeader } from "@/components/publishing/PublishingHeader";
 import { usePublishActions } from "@/components/publishing/usePublishActions";
 import {

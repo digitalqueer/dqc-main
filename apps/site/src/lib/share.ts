@@ -5,16 +5,12 @@
 // tag by tag. The site's name, title and description come from its profile
 // (lib/sites.ts).
 
+import { withoutTrailingSlash } from "@dqc/ui/utils";
 import { siteTitle } from "./site";
 
 /** The size of the generated cards. */
 export const SHARE_IMAGE_WIDTH = 1200;
 export const SHARE_IMAGE_HEIGHT = 630;
-
-/** A path without its trailing slash (except the root's). */
-export function withoutTrailingSlash(path: string) {
-  return path.length > 1 ? path.replace(/\/+$/, "") : path;
-}
 
 /** Where the generated share card for the page at `path` is: /og/... */
 export function shareCardPath(path: string) {

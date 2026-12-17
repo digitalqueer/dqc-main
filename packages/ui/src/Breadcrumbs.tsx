@@ -1,15 +1,35 @@
 // The page's breadcrumbs, built from the routes it matched: each route with a
 // `staticData.breadcrumb` adds a crumb that links to its path (see
-// StaticDataRouteOption in src/router.tsx). Main renders this at the top of
-// every page, and it renders nothing until there's a crumb past the root's
-// "Home" (so the home page has no trail).
+// StaticDataRouteOption below). Main renders this at the top of every page,
+// and it renders nothing until there's a crumb past the root's "Home" (so the
+// home page has no trail).
 import { useLocation, useMatches } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
 import type { ComponentType } from "react";
-import { withoutTrailingSlash } from "@/lib/share";
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "./Button";
 import Link, { type LinkProps } from "./Link";
+import { cn, withoutTrailingSlash } from "./utils";
+
+// The route options these crumbs read. Declared here, with the component, so
+// every app that renders Main gets them.
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /**
+     * This route's crumb in the page's breadcrumbs, linking to the route's
+     * path. A label, or a component that returns one when it depends on the
+     * page (e.g. a post's title, from `Route.useLoaderData()`). Routes without
+     * one add no crumb, so a section's crumb goes on its layout route
+     * (`thoughts/route.tsx`), not on its index route. An app can read the same
+     * crumbs elsewhere: the site's share cards do.
+     */
+    breadcrumb?: string | ComponentType;
+    /**
+     * Where the crumb links instead, when the route's own path isn't a page
+     * (e.g. /statements, which redirects to /about, where they're listed).
+     */
+    breadcrumb_to?: string;
+  }
+}
 
 /** Lets a long crumb (e.g. a post's title) shorten instead of widening the page. */
 const CRUMB = "min-w-0 max-w-full shrink";

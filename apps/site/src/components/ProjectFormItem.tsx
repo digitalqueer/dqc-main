@@ -1,3 +1,7 @@
+import Button from "@dqc/ui/Button";
+import Link from "@dqc/ui/Link";
+import type { SortableHandleProps } from "@dqc/ui/SortableList";
+import { cn } from "@dqc/ui/utils";
 import {
   ArrowUpRightIcon,
   ChevronDownIcon,
@@ -9,11 +13,7 @@ import {
 } from "lucide-react";
 import { type ComponentProps, useId, useState } from "react";
 import { projectDates } from "@/lib/projects";
-import { cn } from "@/lib/utils";
 import type { listProjects } from "@/server/functions/projects.functions";
-import Button from "./_ui/Button";
-import Link from "./_ui/Link";
-import type { SortableHandleProps } from "./_ui/SortableList";
 
 export type ProjectAdminItem = Awaited<ReturnType<typeof listProjects>>[number];
 

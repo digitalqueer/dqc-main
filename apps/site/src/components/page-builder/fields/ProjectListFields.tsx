@@ -1,9 +1,9 @@
-import FieldInfo from "@/components/_ui/FieldInfo";
-import { LABEL_CLASSES } from "@/components/_ui/InputField";
-import Link from "@/components/_ui/Link";
-import { Select } from "@/components/_ui/Select";
-import { useFieldContext } from "@/forms/context.form";
-import { useFormFieldId } from "@/hooks/useFormFieldId";
+import FieldInfo from "@dqc/ui/FieldInfo";
+import { useFieldContext } from "@dqc/ui/form";
+import { LABEL_CLASSES } from "@dqc/ui/InputField";
+import Link from "@dqc/ui/Link";
+import { Select } from "@dqc/ui/Select";
+import { useFormFieldId } from "@dqc/ui/useFormFieldId";
 import {
   type PageBlockOf,
   PROJECT_LIST_MAX,

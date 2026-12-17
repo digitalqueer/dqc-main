@@ -1,3 +1,7 @@
+import Button from "@dqc/ui/Button";
+import Link from "@dqc/ui/Link";
+import { LocalTime } from "@dqc/ui/LocalTime";
+import { cn } from "@dqc/ui/utils";
 import {
   ArrowUpRightIcon,
   NotebookPenIcon,
@@ -5,11 +9,7 @@ import {
 } from "lucide-react";
 import { type ComponentProps, useId } from "react";
 import { POST_KIND_LABELS, POST_KIND_PATHS } from "@/lib/posts";
-import { cn } from "@/lib/utils";
 import type { listAllPosts } from "@/server/functions/posts.functions";
-import Button from "./_ui/Button";
-import Link from "./_ui/Link";
-import { LocalTime } from "./_ui/LocalTime";
 
 export type PostAdminSummary = Awaited<ReturnType<typeof listAllPosts>>[number];
 

@@ -1,8 +1,8 @@
+import Divider from "@dqc/ui/Divider";
+import Link from "@dqc/ui/Link";
+import Main from "@dqc/ui/Main";
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
-import Divider from "@/components/_ui/Divider";
-import Link from "@/components/_ui/Link";
-import Main from "@/components/_ui/Main";
 import {
   ContactRequestItem,
   type ContactRequestSummary,

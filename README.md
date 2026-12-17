@@ -2,10 +2,10 @@
 
 The Digital Queer Collective's apps, in one pnpm workspace.
 
-| Path                     | What it is                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| [`apps/site`](apps/site) | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md)) |
-| `packages/`              | Code the apps share, as `@dqc/*` packages. None yet.                                                    |
+| Path                         | What it is                                                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [`apps/site`](apps/site)     | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md))           |
+| [`packages/ui`](packages/ui) | `@dqc/ui`: the components, form fields, styles and fonts the apps share (see [its README](packages/ui/README.md)) |
 
 ## Getting started
 
@@ -59,7 +59,7 @@ Biome turns on its React, Drizzle, Tailwind and test rules by name in `biome.jso
 
 ## Adding an app or a package
 
-1. Make `apps/<name>` or `packages/<name>` with a `package.json` named `@dqc/<name>`. Take shared dependencies from the catalog (`"catalog:"`) and depend on workspace packages with `"workspace:*"`.
+1. Make `apps/<name>` or `packages/<name>` with a `package.json` named `@dqc/<name>`. Take shared dependencies from the catalog (`"catalog:"`) and depend on workspace packages with `"workspace:*"`. A package can export its source with no build step, as [`@dqc/ui`](packages/ui/README.md#how-its-built) does; the app's build compiles it.
 2. Give it a `tsconfig.json` that extends `../../tsconfig.base.json`, and a `typecheck` script.
 3. Biome already covers `apps/*/src` and `packages/*/src`.
 4. In `compose.yaml`, add a volume for its `node_modules` to every service that mounts the repository. pnpm makes one in each package, and without the volume the container would use the host's.

@@ -1,6 +1,6 @@
+import Dialog from "@dqc/ui/Dialog";
 import { SendIcon } from "lucide-react";
 import { Fragment } from "react";
-import Dialog from "@/components/_ui/Dialog";
 import ContactDialog from "@/components/dialogs/ContactDialog";
 import type { PageBlockOf, PageData } from "@/lib/pages";
 import { BlockLink } from "./BlockLink";

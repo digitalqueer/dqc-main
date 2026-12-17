@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "./utils";
 
 export const buttonVariants = cva(
   "inline-flex w-fit shrink-0 items-center gap-2 border border-neutral-700 text-sm font-medium whitespace-nowrap transition-all duration-150 focus:outline disabled:pointer-events-none disabled:opacity-50 md:focus:outline-offset-2",

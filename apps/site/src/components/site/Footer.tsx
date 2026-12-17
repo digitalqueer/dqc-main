@@ -1,11 +1,11 @@
+import Button from "@dqc/ui/Button";
+import Link from "@dqc/ui/Link";
+import { cn } from "@dqc/ui/utils";
 import { Link as TanstackLink } from "@tanstack/react-router";
 import { GaugeIcon, LogOutIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { auth_client } from "@/lib/auth-client";
 import { getSite } from "@/lib/site";
-import { cn } from "@/lib/utils";
-import Button from "./Button";
-import Link from "./Link";
 
 interface FooterProps extends ComponentProps<"footer"> {}
 

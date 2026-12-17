@@ -1,0 +1,44 @@
+{
+  "name": "@dqc/ui",
+  "private": true,
+  "type": "module",
+  "description": "DQC's UI: the components, form fields, styles and fonts every app shares. Apps use the source as it is (there's no build step); see its README.",
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./fonts/*": "./fonts/*",
+    "./form": "./src/formHook.ts",
+    "./useFormFieldId": "./src/useFormFieldId.ts",
+    "./utils": "./src/utils.ts",
+    "./*": "./src/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@base-ui-components/react": "^1.0.0-beta.3",
+    "@floating-ui/react": "^0.27.20",
+    "@tailwindcss/typography": "^0.5.20",
+    "class-variance-authority": "catalog:",
+    "clsx": "^2.1.1",
+    "lucide-react": "catalog:",
+    "tailwind-merge": "^3.7.0",
+    "uuid": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-form-start": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:"
+  },
+  "devDependencies": {
+    "@tanstack/react-form-start": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:"
+  }
+}

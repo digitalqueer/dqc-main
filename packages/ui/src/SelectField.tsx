@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
-import { useFieldContext } from "@/forms/context.form";
-import { useFormFieldId } from "@/hooks/useFormFieldId";
 import FieldInfo from "./FieldInfo";
+import { useFieldContext } from "./formHook";
 import { LABEL_CLASSES } from "./InputField";
 import { Select } from "./Select";
+import { useFormFieldId } from "./useFormFieldId";
 
 interface SelectFieldProps extends ComponentProps<"fieldset"> {
   label: string;

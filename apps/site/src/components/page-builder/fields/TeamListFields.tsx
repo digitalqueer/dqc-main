@@ -1,4 +1,4 @@
-import Link from "@/components/_ui/Link";
+import Link from "@dqc/ui/Link";
 import { type PageBlockOf, teamListBlockSchema } from "@/lib/pages";
 import type { BlockFieldsProps } from "./types";
 import { useBlockForm } from "./useBlockForm";

@@ -2,11 +2,11 @@ import {
   createFormHook,
   createFormHookContexts,
 } from "@tanstack/react-form-start";
-import { Form } from "@/components/_ui/Form";
-import { FormActions } from "@/components/_ui/FormActions";
-import { SelectField } from "@/components/_ui/SelectField";
-import { TextAreaField } from "@/components/_ui/TextAreaField";
-import { TextField } from "@/components/_ui/TextField";
+import { Form } from "./Form";
+import { FormActions } from "./FormActions";
+import { SelectField } from "./SelectField";
+import { TextAreaField } from "./TextAreaField";
+import { TextField } from "./TextField";
 
 export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();

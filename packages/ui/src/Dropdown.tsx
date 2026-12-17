@@ -27,10 +27,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { cn } from "@/lib/utils";
 import type { ButtonProps } from "./Button";
 import Button from "./Button";
 import Link, { type LinkProps } from "./Link";
+import { cn } from "./utils";
 
 type ContentDirection = "horizontal" | "vertical";
 

@@ -1,3 +1,5 @@
+import Dropdown from "@dqc/ui/Dropdown";
+import { cn } from "@dqc/ui/utils";
 import {
   type LinkComponentProps,
   Link as TanstackLink,
@@ -8,8 +10,6 @@ import { LinkIconGlyph } from "@/components/icons/LinkIconGlyph";
 import type { MenuLink } from "@/lib/menu";
 import { isSafeUrl } from "@/lib/rich-text";
 import { getSite } from "@/lib/site";
-import { cn } from "@/lib/utils";
-import Dropdown from "./Dropdown";
 
 interface HeaderProps extends ComponentProps<"header"> {
   title: string;

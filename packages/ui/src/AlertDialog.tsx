@@ -26,8 +26,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@/lib/utils";
 import Button from "./Button";
+import { cn } from "./utils";
 
 export interface ConfirmOptions {
   /** The question, e.g. `Delete the message from Jane Doe?`. */
