@@ -1,3 +1,8 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import Link from "@dqc/ui/Link";
+import Main from "@dqc/ui/Main";
+import { cn } from "@dqc/ui/utils";
 import {
   createFileRoute,
   stripSearchParams,
@@ -6,10 +11,6 @@ import {
 } from "@tanstack/react-router";
 import { ArrowLeftIcon, ArrowRightIcon, ImageUpIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import Button from "@/components/_ui/Button";
-import Dialog from "@/components/_ui/Dialog";
-import Link from "@/components/_ui/Link";
-import Main from "@/components/_ui/Main";
 import { MediaDetailsDialog } from "@/components/media/MediaDetailsDialog";
 import { MediaLibraryItem } from "@/components/media/MediaLibraryItem";
 import {
@@ -19,7 +20,6 @@ import {
 } from "@/components/media/MediaUploader";
 import { mediaLibrarySearchSchema } from "@/lib/media";
 import { siteTitle } from "@/lib/site";
-import { cn } from "@/lib/utils";
 import { getMediaLibrary } from "@/server/functions/media.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/media/")({

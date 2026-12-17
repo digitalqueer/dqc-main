@@ -1,12 +1,13 @@
 // The media library as a picker: tag filters, pages, and tiles to pick from.
 // Used by the editor's image button.
+
+import Button from "@dqc/ui/Button";
+import { cn } from "@dqc/ui/utils";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MediaLibrarySearch } from "@/lib/media";
-import { cn } from "@/lib/utils";
 import { getMediaLibrary } from "@/server/functions/media.functions";
-import Button from "../_ui/Button";
 import { type MediaItem, MediaLibraryItem } from "./MediaLibraryItem";
 
 export type MediaLibrary = Awaited<ReturnType<typeof getMediaLibrary>>;

@@ -1,9 +1,9 @@
+import Link from "@dqc/ui/Link";
+import Main from "@dqc/ui/Main";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useState } from "react";
-import Link from "@/components/_ui/Link";
-import Main from "@/components/_ui/Main";
 import { PublishingEditor } from "@/components/rich-text/PublishingEditor";
 import { getSite, siteTitle } from "@/lib/site";
 import { isTeamMemberId } from "@/lib/team";

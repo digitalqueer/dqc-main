@@ -1,10 +1,11 @@
 // Toolbar control that inserts an image from the media library, with an
 // uploader for adding new images without leaving the editor.
+
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ImagePlusIcon, ImageUpIcon } from "lucide-react";
 import { useId, useState } from "react";
-import Button from "../_ui/Button";
-import Dialog from "../_ui/Dialog";
 import type { MediaItem } from "../media/MediaLibraryItem";
 import { MediaPickerLibrary } from "../media/MediaPickerLibrary";
 import {

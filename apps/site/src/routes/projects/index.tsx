@@ -1,13 +1,13 @@
+import { buttonVariants } from "@dqc/ui/Button";
+import Link from "@dqc/ui/Link";
+import Main from "@dqc/ui/Main";
+import Prose from "@dqc/ui/Prose";
+import { cn } from "@dqc/ui/utils";
 import { createFileRoute, Link as TanstackLink } from "@tanstack/react-router";
 import { ArrowRightIcon, CodeIcon, ExternalLinkIcon } from "lucide-react";
 import { Fragment } from "react";
-import { buttonVariants } from "@/components/_ui/Button";
-import Link from "@/components/_ui/Link";
-import Main from "@/components/_ui/Main";
-import Prose from "@/components/_ui/Prose";
 import { projectDates } from "@/lib/projects";
 import { pageMeta } from "@/lib/share";
-import { cn } from "@/lib/utils";
 import { listPublicProjects } from "@/server/functions/projects.functions";
 
 export const Route = createFileRoute("/projects/")({

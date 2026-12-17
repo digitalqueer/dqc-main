@@ -3,18 +3,19 @@
 // the SVG into a PNG. Both are WebAssembly, so the build is the same on every
 // platform. The production image has no node_modules, so resvg's .wasm and
 // the font are built into the server bundle (`?base64`, see vite.config.ts).
+
+import nudica from "@dqc/ui/fonts/nudica-regular-webfont.ttf?base64";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import resvg_wasm from "@resvg/resvg-wasm/index_bg.wasm?base64";
 import type { ReactNode } from "react";
 import satori from "satori";
-import nudica from "../../../public/fonts/nudica-regular-webfont.ttf?base64";
 
 /** The bytes of a `?base64` import. */
 function fromBase64(base64: string) {
   return Buffer.from(base64, "base64");
 }
 
-// The site's own font (see styles/nudica.css). It's the only one: text in
+// The site's own font (see @dqc/ui's nudica.css). It's the only one: text in
 // a script it doesn't cover won't show.
 const FONTS = [
   {

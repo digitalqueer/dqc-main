@@ -1,5 +1,5 @@
+import Main from "@dqc/ui/Main";
 import { createFileRoute } from "@tanstack/react-router";
-import Main from "@/components/_ui/Main";
 import { PostArticle, postHead } from "@/components/PostArticle";
 import { getPublishedPost } from "@/server/functions/posts.functions";
 

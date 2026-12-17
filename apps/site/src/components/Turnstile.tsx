@@ -1,5 +1,7 @@
 // Cloudflare Turnstile: the "are you human?" check in front of public forms.
 // It hands back a token, which the server checks (server/turnstile.server.ts).
+
+import { cn } from "@dqc/ui/utils";
 import {
   type Ref,
   useEffect,
@@ -7,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { cn } from "@/lib/utils";
 
 // Cloudflare asks that api.js is always loaded from here, never bundled,
 // cached, or proxied, so it keeps working when they update it.

@@ -1,3 +1,7 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import Divider from "@dqc/ui/Divider";
+import Main from "@dqc/ui/Main";
 import {
   createFileRoute,
   useNavigate,
@@ -5,10 +9,6 @@ import {
 } from "@tanstack/react-router";
 import { FilePlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import Button from "@/components/_ui/Button";
-import Dialog from "@/components/_ui/Dialog";
-import Divider from "@/components/_ui/Divider";
-import Main from "@/components/_ui/Main";
 import { PostForm, type SavedPost } from "@/components/forms/PostForm";
 import {
   type PostAdminSummary,

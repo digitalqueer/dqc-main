@@ -1,3 +1,7 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import Link from "@dqc/ui/Link";
+import Main from "@dqc/ui/Main";
 import {
   createFileRoute,
   notFound,
@@ -7,10 +11,6 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRightIcon, PencilLineIcon } from "lucide-react";
 import { useState } from "react";
-import Button from "@/components/_ui/Button";
-import Dialog from "@/components/_ui/Dialog";
-import Link from "@/components/_ui/Link";
-import Main from "@/components/_ui/Main";
 import { PageDetailsForm } from "@/components/forms/PageDetailsForm";
 import { PageEditor } from "@/components/page-builder/PageEditor";
 import { isPageId } from "@/lib/pages";

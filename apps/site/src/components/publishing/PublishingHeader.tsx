@@ -1,8 +1,8 @@
+import Button from "@dqc/ui/Button";
+import { LocalTime } from "@dqc/ui/LocalTime";
 import { EyeIcon, EyeOffIcon, SaveIcon, SendIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { PublishStatus } from "@/lib/rich-text";
-import Button from "../_ui/Button";
-import { LocalTime } from "../_ui/LocalTime";
 import type { PublishAction } from "./usePublishActions";
 
 function StatusLine({

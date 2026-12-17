@@ -1,3 +1,8 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import Link from "@dqc/ui/Link";
+import { LocalTime } from "@dqc/ui/LocalTime";
+import Main from "@dqc/ui/Main";
 import {
   createFileRoute,
   Link as TanstackLink,
@@ -10,11 +15,6 @@ import {
   MenuIcon,
 } from "lucide-react";
 import { useState } from "react";
-import Button from "@/components/_ui/Button";
-import Dialog from "@/components/_ui/Dialog";
-import Link from "@/components/_ui/Link";
-import { LocalTime } from "@/components/_ui/LocalTime";
-import Main from "@/components/_ui/Main";
 import { NewPageForm } from "@/components/forms/NewPageForm";
 import { siteTitle } from "@/lib/site";
 import { listPages } from "@/server/functions/pages.functions";

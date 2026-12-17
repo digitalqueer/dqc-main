@@ -1,5 +1,5 @@
+import Main from "@dqc/ui/Main";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import Main from "@/components/_ui/Main";
 import { MenuForm } from "@/components/forms/MenuForm";
 import { siteTitle } from "@/lib/site";
 import { getMenuEditor } from "@/server/functions/menu.functions";

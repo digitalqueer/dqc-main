@@ -1,4 +1,4 @@
-import Definition from "@/components/_ui/Definition";
+import Definition from "@dqc/ui/Definition";
 import type { PageBlockOf } from "@/lib/pages";
 import { BlockLink } from "./BlockLink";
 

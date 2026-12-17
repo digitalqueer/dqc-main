@@ -1,7 +1,7 @@
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import { closeDialog } from "@dqc/ui/utils";
 import { type ReactNode, useCallback, useId, useState } from "react";
-import { closeDialog } from "@/lib/utils";
-import Button from "../_ui/Button";
-import Dialog from "../_ui/Dialog";
 import { ContactForm } from "../forms/ContactForm";
 
 interface ContactDialogProps {

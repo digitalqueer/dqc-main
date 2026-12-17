@@ -1,7 +1,7 @@
+import { useConfirm } from "@dqc/ui/AlertDialog";
 import { useBlocker } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RichTextDocument } from "@/lib/rich-text";
-import { useConfirm } from "../_ui/AlertDialog";
 
 export interface RichTextSnapshot {
   document: RichTextDocument;

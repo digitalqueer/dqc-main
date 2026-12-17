@@ -1,3 +1,4 @@
+import { useToast } from "@dqc/ui/Toast";
 import { ClientOnly } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import {
@@ -6,7 +7,6 @@ import {
   type PublishStatus,
   type RichTextDocument,
 } from "@/lib/rich-text";
-import { useToast } from "../_ui/Toast";
 import { PublishingHeader } from "../publishing/PublishingHeader";
 import { usePublishActions } from "../publishing/usePublishActions";
 import {

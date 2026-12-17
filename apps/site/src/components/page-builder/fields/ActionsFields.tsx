@@ -1,5 +1,5 @@
+import Button from "@dqc/ui/Button";
 import { PlusIcon } from "lucide-react";
-import Button from "@/components/_ui/Button";
 import {
   ACTION_KIND_LABELS,
   ACTION_KINDS,

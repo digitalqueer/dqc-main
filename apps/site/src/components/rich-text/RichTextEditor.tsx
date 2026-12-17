@@ -1,5 +1,7 @@
 // Lexical-based block editor for long-form pages. Client-only: render it
 // inside <ClientOnly>. Produces the same JSON that RichTextRenderer displays.
+
+import { cn } from "@dqc/ui/utils";
 import {
   type InitialConfigType,
   LexicalComposer,
@@ -20,7 +22,6 @@ import {
   type RichTextDocument,
   toRichTextHeadingTag,
 } from "@/lib/rich-text";
-import { cn } from "@/lib/utils";
 import { ImageActionsProvider } from "./ImageActions";
 import { ImageNode, ImagesPlugin } from "./ImageNode";
 import {

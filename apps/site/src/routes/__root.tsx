@@ -1,3 +1,5 @@
+import { ToastProvider } from "@dqc/ui/Toast";
+import { withoutTrailingSlash } from "@dqc/ui/utils";
 import {
   ClientOnly,
   createRootRoute,
@@ -5,16 +7,10 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
-import Footer from "@/components/_ui/Footer";
-import Header from "@/components/_ui/Header";
-import { ToastProvider } from "@/components/_ui/Toast";
+import Footer from "@/components/site/Footer";
+import Header from "@/components/site/Header";
 import { THOUGHTS_FEED_PATH, thoughtsFeedTitle } from "@/lib/posts";
-import {
-  previewMeta,
-  shareCardPath,
-  shareImageMeta,
-  withoutTrailingSlash,
-} from "@/lib/share";
+import { previewMeta, shareCardPath, shareImageMeta } from "@/lib/share";
 import { getSite } from "@/lib/site";
 import { getMenu } from "@/server/functions/menu.functions";
 import { getSiteOrigin } from "@/server/functions/site.functions";
@@ -23,11 +19,11 @@ import appCss from "../styles/styles.css?url";
 // Dev only. `import.meta.env.DEV` is false in production builds, so this
 // import (and the devtools packages) are dropped from them entirely.
 const Devtools = import.meta.env.DEV
-  ? lazy(() => import("@/components/_ui/Devtools"))
+  ? lazy(() => import("@/components/Devtools"))
   : null;
 
 export const Route = createRootRoute({
-  // The first crumb on every page (see components/_ui/Breadcrumbs.tsx).
+  // The first crumb on every page (see Breadcrumbs in @dqc/ui).
   staticData: { breadcrumb: "Home" },
   head: ({ loaderData, matches }) => {
     const origin = loaderData?.origin;

@@ -1,3 +1,5 @@
+import Button from "@dqc/ui/Button";
+import type { SortableHandleProps } from "@dqc/ui/SortableList";
 import {
   ChevronUpIcon,
   GripIcon,
@@ -5,8 +7,6 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
-import Button from "@/components/_ui/Button";
-import type { SortableHandleProps } from "@/components/_ui/SortableList";
 import {
   PAGE_BLOCK_LABELS,
   type PageBlock,

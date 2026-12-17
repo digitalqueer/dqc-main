@@ -1,6 +1,6 @@
+import Link from "@dqc/ui/Link";
 import { Link as TanstackLink } from "@tanstack/react-router";
 import { ArrowRightIcon } from "lucide-react";
-import Link from "@/components/_ui/Link";
 import type { PageBlockOf, PageData } from "@/lib/pages";
 
 /**

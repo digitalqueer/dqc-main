@@ -1,8 +1,8 @@
+import Button from "@dqc/ui/Button";
+import Main from "@dqc/ui/Main";
 import { createFileRoute } from "@tanstack/react-router";
 import { LogInIcon } from "lucide-react";
 import * as z from "zod";
-import Button from "@/components/_ui/Button";
-import Main from "@/components/_ui/Main";
 import { auth_client } from "@/lib/auth-client";
 
 /**

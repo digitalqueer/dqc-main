@@ -2,6 +2,11 @@
 // caption, tags) and the caption for this one page. One of each serves every
 // image, and they're portalled out of the editor, so typing in them isn't
 // treated as editing the document.
+
+import Button from "@dqc/ui/Button";
+import Dialog from "@dqc/ui/Dialog";
+import { CONTROL_CLASSES } from "@dqc/ui/InputField";
+import { cn } from "@dqc/ui/utils";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import type { NodeKey } from "lexical";
 import { SaveIcon } from "lucide-react";
@@ -16,10 +21,6 @@ import {
   useState,
 } from "react";
 import { MEDIA_CAPTION_MAX_LENGTH } from "@/lib/media";
-import { cn } from "@/lib/utils";
-import Button from "../_ui/Button";
-import Dialog from "../_ui/Dialog";
-import { CONTROL_CLASSES } from "../_ui/InputField";
 import { MediaDetailsDialog } from "../media/MediaDetailsDialog";
 import type { MediaItem } from "../media/MediaLibraryItem";
 import { SET_IMAGE_CAPTION_COMMAND } from "./imageCommands";

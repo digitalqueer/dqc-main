@@ -1,6 +1,9 @@
 // What an image node looks like in the editor: the image as it will be
 // published, plus controls for its caption on this page, its library
 // details, and removing it.
+
+import Button from "@dqc/ui/Button";
+import { cn } from "@dqc/ui/utils";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useLexicalNodeSelection } from "@lexical/react/useLexicalNodeSelection";
 import {
@@ -14,8 +17,6 @@ import {
 import { CaptionsIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { effectiveCaption } from "@/lib/rich-text";
-import { cn } from "@/lib/utils";
-import Button from "../_ui/Button";
 import { useImageActions } from "./ImageActions";
 import {
   toRichTextMedia,
