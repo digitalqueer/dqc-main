@@ -1,0 +1,22 @@
+{
+  "name": "@dqc/data-contract",
+  "private": true,
+  "type": "module",
+  "description": "The data platform's API, as Zod schemas both sides use: the datasets, their columns and rows, errors, and a small typed client. Apps use the source as it is (there's no build step); see its README.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
