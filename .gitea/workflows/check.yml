@@ -1,0 +1,39 @@
+# Checks each push to main and each pull request: Biome (formatting, lint and
+# import order) and TypeScript, for every app and package in the workspace.
+# It builds and deploys nothing; build-site.yml does that for the site.
+
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      # The version the root package.json names. Node no longer ships
+      # corepack, so npm installs it.
+      - name: Install pnpm
+        run: |
+          npm install --global --no-audit --no-fund --allow-scripts=pnpm \
+            "$(node -p "require('./package.json').packageManager")"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Biome
+        run: pnpm exec biome ci
+
+      - name: TypeScript
+        run: pnpm typecheck

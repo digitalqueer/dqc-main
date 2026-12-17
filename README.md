@@ -45,7 +45,8 @@ To run one app's or package's script from the root: `pnpm --filter @dqc/site <sc
 .
 ├── apps/                     Deployed apps, each with its own Dockerfile
 ├── packages/                 Shared @dqc/* packages
-├── .gitea/workflows/         One image workflow per app, run when that app or what it's built from changes
+├── .gitea/workflows/         check.yml (Biome and TypeScript on each push and pull request), and one image
+│                             workflow per app, run when that app or what it's built from changes
 ├── compose.yaml              Local stack: the site, postgres, rustfs, imgproxy
 ├── .dockerignore             For every app's image: they're built from the root, so they can use the packages
 ├── biome.json                Formatting and lint for the whole repository
