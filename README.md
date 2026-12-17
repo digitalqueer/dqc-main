@@ -5,6 +5,7 @@ The Digital Queer Collective's apps, in one pnpm workspace.
 | Path                             | What it is                                                                                                        |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [`apps/site`](apps/site)         | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md))           |
+| [`apps/data`](apps/data)         | `@dqc/data`: DQC's data platform, starting with the TFP archive (see [its README](apps/data/README.md))           |
 | [`packages/auth`](packages/auth) | `@dqc/auth`: signing in through DQC's sign-in service, for every app (see [its README](packages/auth/README.md))  |
 | [`packages/ui`](packages/ui)     | `@dqc/ui`: the components, form fields, styles and fonts the apps share (see [its README](packages/ui/README.md)) |
 
@@ -17,7 +18,7 @@ npm install --global pnpm@12.18.0
 pnpm install
 ```
 
-Then follow the app's README. For the site, that's `docker compose up` at the root, which runs the site with its database, storage and imgproxy (see [Getting started](apps/site/README.md#getting-started)).
+Then follow the app's README. `docker compose up` at the root runs both apps: the site on port 3000 with its database, storage and imgproxy (see [Getting started](apps/site/README.md#getting-started)), and the data platform on port 3001 with its own database on the same Postgres (see [its README](apps/data/README.md#getting-started)).
 
 ## Scripts
 
@@ -48,7 +49,8 @@ To run one app's or package's script from the root: `pnpm --filter @dqc/site <sc
 ├── packages/                 Shared @dqc/* packages
 ├── .gitea/workflows/         check.yml (Biome and TypeScript on each push and pull request), and one image
 │                             workflow per app, run when that app or what it's built from changes
-├── compose.yaml              Local stack: the site, postgres, rustfs, imgproxy
+├── compose.yaml              Local stack: the site, the data platform, postgres, rustfs, imgproxy
+├── docker/                   dev-install.sh, which installs the workspace's dependencies for compose.yaml
 ├── .dockerignore             For every app's image: they're built from the root, so they can use the packages
 ├── biome.json                Formatting and lint for the whole repository
 ├── tsconfig.base.json        Compiler options every app and package extends
@@ -63,5 +65,5 @@ Biome turns on its React, Drizzle, Tailwind and test rules by name in `biome.jso
 1. Make `apps/<name>` or `packages/<name>` with a `package.json` named `@dqc/<name>`. Take shared dependencies from the catalog (`"catalog:"`) and depend on workspace packages with `"workspace:*"`. A package can export its source with no build step, as [`@dqc/ui`](packages/ui/README.md#how-its-built) does; the app's build compiles it.
 2. Give it a `tsconfig.json` that extends `../../tsconfig.base.json`, and a `typecheck` script.
 3. Biome already covers `apps/*/src` and `packages/*/src`.
-4. In `compose.yaml`, add a volume for its `node_modules` to every service that mounts the repository. pnpm makes one in each package, and without the volume the container would use the host's.
-5. For an app: a Dockerfile built from the root (copy `apps/site/Dockerfile`), and a workflow like [`build-site.yml`](.gitea/workflows/build-site.yml) with its own image name, `paths` and Dokploy webhook secret.
+4. In `compose.yaml`, add a volume for its `node_modules` to `x-workspace-volumes` (and to `volumes:` at the end), which every service that mounts the repository uses. pnpm makes one in each package, and without the volume the container would use the host's. An app also gets a service of its own there, after `install`, as `site` and `data` have.
+5. For an app: a Dockerfile built from the root (copy `apps/site/Dockerfile`), and a workflow like [`build-data.yml`](.gitea/workflows/build-data.yml) with its own image name, `paths` and Dokploy webhook secret.

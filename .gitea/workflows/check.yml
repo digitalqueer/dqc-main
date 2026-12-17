@@ -1,6 +1,6 @@
 # Checks each push to main and each pull request: Biome (formatting, lint and
 # import order) and TypeScript, for every app and package in the workspace.
-# It builds and deploys nothing; build-site.yml does that for the site.
+# It builds and deploys nothing; build-site.yml and build-data.yml do that.
 
 name: Check
 

@@ -1,0 +1,173 @@
+# @dqc/data
+
+DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server, and it signs people in through DQC's sign-in service with [`@dqc/auth`](../../packages/auth/README.md).
+
+For now it's the archive's tables, the import that fills them, and a dashboard that shows what's there. A public, versioned API under `/api` comes next.
+
+## Getting started
+
+From the repository root:
+
+```sh
+cp apps/data/.env.example apps/data/.env    # then fill in BETTER_AUTH_SECRET and the DQC_* values
+docker compose up
+```
+
+Open <http://localhost:3001>. The `install` service installs the dependencies first (see the [root README](../../README.md)). Then, each time the `data` container starts, [`docker/dev-entrypoint.sh`](docker/dev-entrypoint.sh):
+
+1. Creates the database, `dqc_data`, if the Postgres server doesn't have it yet ([`docker/create-database.mjs`](docker/create-database.mjs)).
+2. Applies pending migrations (`drizzle-kit migrate`).
+3. Starts the Vite dev server on port 3001. The repository is bind-mounted, so edits hot-reload.
+
+Compose sets `DATABASE_URL`; everything else comes from `apps/data/.env`. The database starts empty: see [Importing the archive](#importing-the-archive).
+
+To run the dev server on the host instead, start the database with `docker compose up postgres`, create this app's database once with `docker compose exec postgres createdb -U dqc dqc_data`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at it.
+
+## Signing in
+
+The data platform is **its own application in DQC's sign-in service**, not the site's: its own client id and secret, and its own redirect URIs. Put its client and endpoints in the `DQC_*` variables, and add `{BETTER_AUTH_URL}/api/auth/callback/dqc` to its redirect URIs: `http://localhost:3001/api/auth/callback/dqc` for development, and the production domain's.
+
+`/` goes to `/dashboard`, which needs a session; without one, it goes to `/login`. Everyone who can sign in can see the dashboard. Its database keeps its own users and sessions, separate from the site's. Signing out also ends the session at the sign-in service, which then sends the browser back to `/login`; if the service checks where it may send people after signing out, allow `{BETTER_AUTH_URL}/login`.
+
+**In development, the site and the data platform share cookies.** Both run on `localhost`, and browsers don't keep cookies apart by port, so both apps use the same session cookie. Signing in to one signs you out of the other. To stay signed in to both, open the data platform at <http://127.0.0.1:3001> instead, with `BETTER_AUTH_URL=http://127.0.0.1:3001` in `.env` and that address's callback in the application's redirect URIs. In production each app has its own domain, so this doesn't come up.
+
+## Scripts
+
+Run these in `apps/data`, or from the root with `pnpm --filter @dqc/data <script>`.
+
+| Script                     | What it does                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                 | Vite dev server on port 3001                                                                                             |
+| `pnpm build`               | Production build to `.output/`: the server, plus self-contained builds of the migrator and the import in `.output/tools` |
+| `pnpm start`               | Runs the production build. The Docker image runs migrations first; see [Deploying](#deploying).                          |
+| `pnpm typecheck`           | `tsc --noEmit`                                                                                                           |
+| `pnpm run gen-migration`   | Generates a migration in `drizzle/` from changes to the schema                                                           |
+| `pnpm run migrate`         | Applies pending migrations to `DATABASE_URL`                                                                             |
+| `pnpm import:tfp <folder>` | Imports TFP's export from a folder (see [Importing the archive](#importing-the-archive))                                 |
+
+Inside Docker, run them with `docker compose exec -w /app/apps/data data npm run <script>`. The container has no pnpm (only the `install` service does), and npm runs the same scripts.
+
+## The TFP archive
+
+The Trans Formations Project tracked anti-trans bills in the United States, with the legislators behind them and how they voted, and sent a newsletter. It has shut down. Its data came out of its Airtable base as three JSON files, and the archive keeps them in the `tfp` schema:
+
+| Table                 | From                                                  | Keyed by                      |
+| --------------------- | ----------------------------------------------------- | ----------------------------- |
+| `tfp.bill`            | `bills.json`                                          | Airtable's record id (`rec…`) |
+| `tfp.legislator`      | `reps.json`                                           | Airtable's record id          |
+| `tfp.bill_legislator` | Each bill's `sponsors` and `representativesToContact` | Bill, legislator and role     |
+| `tfp.vote`            | Each bill's `yeaVotes` and `nayVotes`                 | Bill and legislator           |
+| `tfp.newsletter`      | `newsletters.json`                                    | The newsletter's link         |
+
+Some things to know about it:
+
+- **Legislators, not representatives.** `reps.json` holds senators and assembly members as well as representatives, in the states and in Congress, so the tables call them legislators.
+- **States are postal codes** (`TX`), from the export's names ("Texas"). A bill in Congress has no state; a member of Congress has the state they represent.
+- **Case names aren't unique.** A state reuses bill numbers across sessions (TX SB12 in 2023 and in 2025), so `case_name` has no unique constraint; the id tells them apart.
+- **The value lists** (statuses, progress, categories, parties, roles) in [`src/lib/tfp.ts`](src/lib/tfp.ts) are the ones the export uses. A value outside them stops the import.
+- **Newsletter links lose their subscriber ids.** Some of the export's Mailchimp links carry the `e=` id of the subscriber who copied them; the import takes it out.
+- **Text is trimmed and blanks are null**, and a Follow the Money id of 0 (none) is null.
+
+[`src/lib/states.ts`](src/lib/states.ts) has the states and their codes, and the schema is in [`schema.server.ts`](src/server/database/schema.server.ts).
+
+### Importing the archive
+
+The export's files are never committed. Put `bills.json`, `reps.json` and `newsletters.json` in a folder (the root's `data/` is git-ignored for this), then, from the repository root:
+
+```sh
+pnpm --filter @dqc/data import:tfp data
+```
+
+A relative folder is from where the command was run. It writes to `DATABASE_URL`, which `.env.example` points at the dev stack's database. It can also run in the `data` container, which has the repository at `/app`: `docker compose exec -w /app/apps/data data npm run import:tfp -- /app/data`.
+
+It prints what it did for each kind of record:
+
+```text
+Imported the TFP archive from /path/to/dqc-main/data (run 1).
+  legislators: 9483 added, 0 changed, 0 unchanged
+  bills: 1803 added, 0 changed, 0 unchanged
+  sponsors and contacts: 12376 added, 0 changed, 0 unchanged
+  votes: 38359 added, 0 changed, 0 unchanged
+  newsletters: 178 added, 0 changed, 0 unchanged
+```
+
+**In production**, the image has the import too, as `.output/tools/import-tfp.mjs`. Copy the folder into the running container, then run it there:
+
+```sh
+docker cp data <container>:/tmp/tfp
+docker exec <container> npm run import:tfp -- /tmp/tfp
+```
+
+### What the import does
+
+[`archive.server.ts`](src/server/tfp/archive.server.ts) checks every record before anything is written. Any of these stops the import, with every problem listed (the first 20, then a count):
+
+- a field the import doesn't know, or a required one that's missing
+- a value outside the value lists, an unknown state, a malformed id, link or date
+- an id or a newsletter link that's listed twice
+- a bill whose sponsors, contacts or votes name a legislator `reps.json` doesn't have
+- a legislator listed as voting both yea and nay on a bill
+
+[`import.server.ts`](src/server/tfp/import.server.ts) then writes everything in one transaction, so a failure leaves the archive as it was:
+
+- **Running it again is safe.** Records already there and unchanged are left alone; ones that differ are updated, and the counts say which.
+- **A bill's sponsors, contacts and votes follow the files.** If the files no longer list one, it's removed.
+- **Bills, legislators and newsletters are never removed**, even if the files leave them out.
+- **One import at a time.** It takes a Postgres advisory lock, and a second import fails at once instead of waiting.
+
+**Every run is logged** in `import_run` (in the `public` schema): its source (`tfp-archive`), when it started and finished, whether it succeeded, the counts for each kind of record, and the error if it failed. The dashboard shows the latest runs.
+
+## Project layout
+
+```text
+apps/data/
+├── Dockerfile                Production image, built from the repository root (see Deploying)
+├── docker/                   Dev entrypoint and database creator, production start script, the tools' build
+│                             config and the image's package.json
+├── drizzle/                  Generated SQL migrations (one folder each)
+├── drizzle.config.ts         drizzle-kit: schema path, output folder
+├── vite.config.ts            TanStack Start + Nitro + Tailwind + React, on port 3001
+├── public/                   favicon.ico, and a robots.txt that keeps crawlers out
+└── src/
+    ├── components/           Header, Footer, NotFound
+    ├── lib/                  The app's name, the states, and TFP's value lists (safe for the browser)
+    ├── routes/               File routes: login, the dashboard (under _authenticated), api/auth and api/health
+    ├── server/
+    │   ├── database/         The schema (with @dqc/auth's tables), the connection and the production migrator
+    │   ├── functions/        Server functions the routes call
+    │   └── tfp/              The archive's checks, its import, the import's command, and the dashboard's queries
+    └── styles/styles.css     @dqc/ui's styles
+```
+
+## Deploying
+
+Production runs the image built from the [`Dockerfile`](Dockerfile), in the same way as the site's (see [its README](../site/README.md#deploying) for the details): a Gitea Actions runner builds it and pushes it to the registry, and Dokploy pulls it. Each time the container starts, [`docker/start.mjs`](docker/start.mjs) applies pending migrations, then starts the server on port 3000. The image's `HEALTHCHECK` requests `GET /api/health`.
+
+[`.gitea/workflows/build-data.yml`](../../.gitea/workflows/build-data.yml) builds it on each push to `main` that changes the data platform or what it's built from, and pushes it as `gitea.dqc.dev/dqc/dqc-data`, tagged with the short commit hash and `latest`. It uses the same registry secrets as the site's workflow, and its own optional `DOKPLOY_DATA_WEBHOOK_URL`.
+
+### Setting it up
+
+1. **The database.** Create it on the production Postgres server, next to the site's, e.g. `createdb dqc_data`, owned by a user of its own. The migrations make its tables the first time the container starts.
+2. **The sign-in application.** Add one for the data platform in DQC's sign-in service, with `https://<domain>/api/auth/callback/dqc` in its redirect URIs (see [Signing in](#signing-in)).
+3. **The Dokploy application.** Its source is **Docker**, with the image `gitea.dqc.dev/dqc/dqc-data:latest` from the Gitea registry. Turn on Auto Deploy, and copy its webhook URL into the repository secret `DOKPLOY_DATA_WEBHOOK_URL`.
+4. **Its environment**, below.
+5. **Its domain**, e.g. `data.dqc.dev`, pointed at container port **3000**, with HTTPS.
+
+| Variables            | Value                                                             |
+| -------------------- | ----------------------------------------------------------------- |
+| `NODE_ENV`, `PORT`   | Set by the image (`production`, `3000`)                           |
+| `DATABASE_URL`       | The data platform's database, never the site's                    |
+| `BETTER_AUTH_URL`    | The public origin, e.g. `https://data.dqc.dev`                    |
+| `BETTER_AUTH_SECRET` | A long random value of its own, e.g. `openssl rand -base64 32`    |
+| `DQC_*`              | The data platform's sign-in application: its client and endpoints |
+
+### Trying the image locally
+
+From the repository root:
+
+```sh
+docker build -f apps/data/Dockerfile -t dqc-data .
+docker run --rm -p 3001:3000 --env-file apps/data/.env.production dqc-data
+```
+
+`.env.*` files are ignored by git and Docker. The file's addresses must be reachable from inside the container, where `localhost` is the container itself.
