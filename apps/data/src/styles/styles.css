@@ -1,0 +1,2 @@
+/* The shared look (Tailwind, fonts, theme, base styles) comes from @dqc/ui. */
+@import "@dqc/ui/styles.css";
