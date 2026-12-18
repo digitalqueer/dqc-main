@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { apiError, apiHandler, json } from "@/server/api/v1.server";
+import { apiError, apiHandler, json } from "@/server/api-v1.server";
 import {
   describeDataset,
   findDataset,

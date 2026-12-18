@@ -4,7 +4,7 @@ import {
   rowsQuerySchema,
 } from "@dqc/data-contract";
 import { createFileRoute } from "@tanstack/react-router";
-import { apiError, apiHandler, json } from "@/server/api/v1.server";
+import { apiError, apiHandler, json } from "@/server/api-v1.server";
 import { findDataset } from "@/server/datasets/datasets.server";
 
 // One page of a dataset's rows: ?page (from 1) and ?pageSize (up to 100).

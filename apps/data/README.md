@@ -135,7 +135,7 @@ Every request needs a key, in the `x-api-key` header. Keys are made on the **API
 - **Revoking a key** (its trash button) stops it at once: the next request with it gets a 401.
 - **Each key can make 600 requests a minute.** Past that, the API answers 429 with a `retry-after` header.
 
-Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins/api-key) ([`api-keys.server.ts`](src/server/api-keys/api-keys.server.ts)), stored in the `api_key` table. `@better-auth/api-key` must be the same version as `better-auth` (see the catalog in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml)).
+Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins/api-key) ([`api-keys.server.ts`](src/server/api-keys.server.ts)), stored in the `api_key` table. `@better-auth/api-key` must be the same version as `better-auth` (see the catalog in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml)).
 
 ### The datasets
 
@@ -191,14 +191,14 @@ apps/data/
     ├── routes/               File routes: login, the dashboard, API keys and jobs (under _authenticated), api/auth,
     │                         api/health, and the API under api/v1
     ├── server/
-    │   ├── api/              What every API route shares: checking the key, JSON responses and errors
-    │   ├── api-keys/         Making, listing and revoking keys
     │   ├── database/         The schema (with @dqc/auth's tables), the connection and the production migrator
     │   ├── datasets/         The datasets the API serves
     │   ├── functions/        Server functions the routes call
     │   ├── jobs/             The jobs' work, running them (the lock and the record), their Nitro task and command,
     │   │                     and the Jobs page's queries
-    │   └── tfp/              The archive's checks, its import, the import's command, and the dashboard's queries
+    │   ├── tfp/              The archive's checks, its import, the import's command, and the dashboard's queries
+    │   ├── api-keys.server.ts  Making, listing and revoking keys
+    │   └── api-v1.server.ts  What every API route shares: checking the key, JSON responses and errors
     └── styles/styles.css     @dqc/ui's styles
 ```
 

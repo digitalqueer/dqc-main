@@ -6,7 +6,7 @@ import {
   createApiKey as create,
   listApiKeys as list,
   revokeApiKey as revoke,
-} from "../api-keys/api-keys.server";
+} from "../api-keys.server";
 
 /**
  * Every key (but never a key itself), for the API keys page, with the API's

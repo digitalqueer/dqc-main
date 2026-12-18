@@ -8,15 +8,15 @@ import { apiKey as apiKeyPlugin } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { betterAuth } from "better-auth";
 import { desc, eq } from "drizzle-orm";
-import { API_KEY_NAME_MAX_LENGTH } from "../../lib/api-keys";
-import { db } from "../database/index.server";
+import { API_KEY_NAME_MAX_LENGTH } from "../lib/api-keys";
+import { db } from "./database/index.server";
 import {
   account,
   apiKey,
   session,
   user,
   verification,
-} from "../database/schema.server";
+} from "./database/schema.server";
 
 /** The start of every key, so one that leaks is easy to recognize. */
 export const API_KEY_PREFIX = "dqcd_";

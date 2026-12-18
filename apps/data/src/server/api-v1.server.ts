@@ -6,7 +6,7 @@ import {
   type ApiError,
   type ApiErrorCode,
 } from "@dqc/data-contract";
-import { keys } from "../api-keys/api-keys.server";
+import { keys } from "./api-keys.server";
 
 const ERROR_STATUS: Record<ApiErrorCode, number> = {
   unauthorized: 401,
