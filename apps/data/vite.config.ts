@@ -53,6 +53,17 @@ export default defineConfig({
         ]),
       ),
       scheduledTasks,
+      routeRules: {
+        // The newsletter archive's fonts (public/tfp/newsletters/fonts).
+        // Its pages are sandboxed, so they have an origin of their own, and
+        // browsers fetch fonts with CORS: without this they'd refuse them.
+        "/tfp/newsletters/fonts/**": {
+          headers: {
+            "access-control-allow-origin": "*",
+            "cache-control": "public, max-age=2592000",
+          },
+        },
+      },
     }),
     tailwindcss(),
     viteReact(),

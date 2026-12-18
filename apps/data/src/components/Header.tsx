@@ -31,6 +31,12 @@ export default function Header() {
             <TanstackLink to="/dashboard/imports" className={NAV_LINK_CLASSES}>
               Imports
             </TanstackLink>
+            <TanstackLink
+              to="/dashboard/newsletters"
+              className={NAV_LINK_CLASSES}
+            >
+              Newsletters
+            </TanstackLink>
             <TanstackLink to="/dashboard/keys" className={NAV_LINK_CLASSES}>
               API Keys
             </TanstackLink>

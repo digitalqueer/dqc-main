@@ -1,8 +1,11 @@
 // Server-only: the Trans Formations Project's archive, as three datasets of
 // the API: its bills, legislators and newsletters.
+import { newsletterPath } from "../../lib/newsletters";
 import { TFP_IMPORT_SOURCES } from "../../lib/tfp";
 import { db } from "../database/index.server";
+import { getServerEnv } from "../env.server";
 import { ImportRunsRepository } from "../repositories/import-runs.repository.server";
+import { NewsletterArchiveRepository } from "../repositories/newsletter-archive.repository.server";
 import { TfpArchiveRepository } from "../repositories/tfp-archive.repository.server";
 import type { DatasetDefinition } from "./datasets.server";
 
@@ -10,6 +13,7 @@ const SOURCE = "Trans Formations Project";
 
 const archive = new TfpArchiveRepository(db);
 const import_runs = new ImportRunsRepository(db);
+const newsletter_archive = new NewsletterArchiveRepository(db);
 
 /** When an import last changed the archive. */
 const archiveUpdatedAt = () => import_runs.lastSucceededAt(TFP_IMPORT_SOURCES);
@@ -112,7 +116,7 @@ const newsletters: DatasetDefinition = {
   id: "tfp-newsletters",
   name: "Newsletters (TFP)",
   description:
-    "The Trans Formations Project's newsletters, with their headlines. Newest first.",
+    "The Trans Formations Project's newsletters, with their headlines and a link to each one's archived copy. Newest first.",
   source: SOURCE,
   columns: [
     { key: "sentOn", label: "Sent", type: "date", description: null },
@@ -123,10 +127,31 @@ const newsletters: DatasetDefinition = {
       type: "url",
       description: "The newsletter on Mailchimp",
     },
+    {
+      key: "archivedCopy",
+      label: "Archived copy",
+      type: "url",
+      description: "The newsletter as it was sent, kept by DQC",
+    },
   ],
-  updatedAt: archiveUpdatedAt,
+  // An upload or an edit in the archive changes its copies' links.
+  updatedAt: async () => {
+    const [imported, archived] = await Promise.all([
+      archiveUpdatedAt(),
+      newsletter_archive.lastChangedAt(),
+    ]);
+    if (!imported || !archived) return imported ?? archived;
+    return new Date(Math.max(imported.getTime(), archived.getTime()));
+  },
   count: () => archive.countNewsletters(),
-  rows: (page) => archive.listNewsletters(page),
+  rows: async (page) => {
+    const { origin } = getServerEnv();
+    const rows = await archive.listNewsletters(page);
+    return rows.map(({ copySlug, ...newsletter }) => ({
+      ...newsletter,
+      archivedCopy: copySlug ? `${origin}${newsletterPath(copySlug)}` : null,
+    }));
+  },
 };
 
 export const TFP_DATASETS = [bills, legislators, newsletters];

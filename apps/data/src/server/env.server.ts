@@ -8,8 +8,21 @@
 // happened however this module is reached first.
 import "dotenv/config";
 
+/** The origin of a URL, or null if it isn't one. */
+function originOf(value: string | undefined) {
+  try {
+    return value ? new URL(value).origin : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getServerEnv() {
   return {
+    // Where the public reaches the app, e.g. https://data.dqc.dev, for the
+    // links to its public pages (the newsletter archive's). Sign-in uses the
+    // same setting.
+    origin: originOf(process.env.BETTER_AUTH_URL) ?? "http://localhost:3001",
     // The resources bucket, which holds the CSV files uploaded for import.
     // Any S3-compatible service works; set S3_ENDPOINT for one that isn't AWS
     // (R2, MinIO, RustFS, ...). Without S3_ACCESS_KEY_ID, the AWS SDK's usual
