@@ -13,13 +13,18 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const [from, to] = process.argv.slice(2);
-if (!from || !to) {
+const args = process.argv.slice(2);
+if (args.length !== 2) {
   console.error(
     "Usage: pnpm --filter @dqc/data tfp:json-to-csv <JSON folder> <CSV folder>",
   );
   process.exit(1);
 }
+// pnpm runs the script in apps/data, so relative folders are resolved from
+// where the command was run (INIT_CWD), as anyone typing them would expect.
+const [from, to] = args.map((folder) =>
+  path.resolve(process.env.INIT_CWD ?? process.cwd(), folder),
+);
 
 /** A list in one cell. */
 const joined = (separator) => (values) =>
@@ -90,6 +95,14 @@ function cell(value) {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+const missing = FILES.map((file) => path.join(from, file.json)).filter(
+  (file) => !fs.existsSync(file),
+);
+if (missing.length > 0) {
+  console.error(`Can't find TFP's JSON export:\n  ${missing.join("\n  ")}`);
+  process.exit(1);
+}
+
 fs.mkdirSync(to, { recursive: true });
 for (const file of FILES) {
   const records = JSON.parse(
@@ -122,5 +135,5 @@ for (const file of FILES) {
   ];
   // A byte order mark, so Excel reads it as UTF-8; CRLF, as CSV's spec has it.
   fs.writeFileSync(path.join(to, file.csv), `﻿${lines.join("\r\n")}\r\n`);
-  console.log(`${file.csv}: ${records.length} rows`);
+  console.log(`${path.join(to, file.csv)}: ${records.length} rows`);
 }
