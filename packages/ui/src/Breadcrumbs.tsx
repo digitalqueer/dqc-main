@@ -69,7 +69,7 @@ export default function Breadcrumbs() {
   if (crumbs.length < 2) return null;
 
   return (
-    <nav aria-label="Breadcrumbs" className="-ml-2">
+    <nav aria-label="Breadcrumbs">
       <ol className="flex flex-wrap items-center gap-2">
         {crumbs.map((crumb, index) => {
           // The crumb for exactly this page isn't a link. With a search
