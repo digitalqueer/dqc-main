@@ -1,16 +1,37 @@
-import { asc, count, desc, max, min, sql } from "drizzle-orm";
-import { TFP_ARCHIVE_SOURCE } from "../../lib/tfp";
+import { asc, count, desc, inArray, max, min } from "drizzle-orm";
 import type { AppDatabase } from "../database/index.server";
 import {
+  type NewTfpBill,
+  type NewTfpLegislator,
+  type TfpNewsletter,
   tfpBill,
   tfpBillLegislator,
   tfpLegislator,
   tfpNewsletter,
   tfpVote,
 } from "../database/schema.server";
-import { syncRows, upsertRows } from "../database/upsert.server";
-import type { TfpArchive } from "../tfp/archive.server";
+import {
+  importTransaction,
+  syncRows,
+  upsertRows,
+} from "../database/upsert.server";
 import type { ImportRunCounts } from "./import-runs.repository.server";
+
+/** What each of the archive's imports writes. */
+export interface TfpArchiveRows {
+  legislators: NewTfpLegislator[];
+  bills: {
+    bills: NewTfpBill[];
+    /** Who sponsored each bill, and who to contact about it. */
+    links: (typeof tfpBillLegislator.$inferInsert)[];
+    votes: (typeof tfpVote.$inferInsert)[];
+  };
+  newsletters: TfpNewsletter[];
+}
+
+/** One import into the archive at a time, whichever of its tables. */
+const IMPORT_LOCK = "import:tfp";
+const BUSY_MESSAGE = "Another import into the TFP archive is running.";
 
 /** A page of rows: how many, and how many to skip. */
 export interface RowPage {
@@ -20,7 +41,7 @@ export interface RowPage {
 
 /**
  * The Trans Formations Project's archive (the tfp schema's tables): what the
- * dashboard and the API read, and the import's write.
+ * dashboard and the API read, and the imports' writes.
  */
 export class TfpArchiveRepository {
   private db: AppDatabase;
@@ -140,40 +161,58 @@ export class TfpArchiveRepository {
       .offset(offset);
   }
 
-  // <-- The import -->
+  // <-- The imports (see server/imports/tfp-destinations.server.ts) -->
+  // Each writes in one transaction, so a failure leaves the archive as it
+  // was, and adds and updates records without removing any.
 
-  /**
-   * Makes the archive match `archive`, in one transaction, and returns what
-   * changed. Throws (having written nothing) if another import of the archive
-   * is running, or if a write fails.
-   */
-  public writeArchive(archive: TfpArchive): Promise<ImportRunCounts> {
-    return this.db.transaction(async (tx) => {
-      // One import of the archive at a time; a second one fails here rather
-      // than waiting. The lock ends with the transaction.
-      const [lock] = (
-        await tx.execute<{ locked: boolean }>(
-          sql`select pg_try_advisory_xact_lock(hashtext(${`import:${TFP_ARCHIVE_SOURCE}`})) as locked`,
-        )
-      ).rows;
-      if (!lock?.locked) {
-        throw new Error("Another import of the TFP archive is running.");
-      }
+  /** Which of `ids` are legislators in the archive. */
+  public async findLegislatorIds(ids: string[]) {
+    const rows = ids.length
+      ? await this.db
+          .select({ id: tfpLegislator.id })
+          .from(tfpLegislator)
+          .where(inArray(tfpLegislator.id, ids))
+      : [];
+    return new Set(rows.map((row) => row.id));
+  }
 
-      // In order: the bills' links and votes need their legislators and bills.
-      return [
+  public writeLegislators(
+    legislators: TfpArchiveRows["legislators"],
+    options: { dryRun: boolean },
+  ): Promise<ImportRunCounts> {
+    return importTransaction(
+      this.db,
+      { lock: IMPORT_LOCK, busy: BUSY_MESSAGE, ...options },
+      async (tx) => [
         {
           records: "legislators",
           ...(await upsertRows(
             tx,
             tfpLegislator,
             [tfpLegislator.id],
-            archive.legislators,
+            legislators,
           )),
         },
+      ],
+    );
+  }
+
+  /**
+   * Adds and updates the bills, and replaces their sponsors, contacts and
+   * votes. Other bills' are left alone.
+   */
+  public writeBills(
+    { bills, links, votes }: TfpArchiveRows["bills"],
+    options: { dryRun: boolean },
+  ): Promise<ImportRunCounts> {
+    const bill_ids = bills.map((bill) => bill.id);
+    return importTransaction(
+      this.db,
+      { lock: IMPORT_LOCK, busy: BUSY_MESSAGE, ...options },
+      async (tx) => [
         {
           records: "bills",
-          ...(await upsertRows(tx, tfpBill, [tfpBill.id], archive.bills)),
+          ...(await upsertRows(tx, tfpBill, [tfpBill.id], bills)),
         },
         {
           records: "sponsors and contacts",
@@ -181,28 +220,39 @@ export class TfpArchiveRepository {
             tx,
             tfpBillLegislator,
             ["billId", "legislatorId", "role"],
-            archive.links,
+            links,
+            { column: "billId", values: bill_ids },
           )),
         },
         {
           records: "votes",
-          ...(await syncRows(
-            tx,
-            tfpVote,
-            ["billId", "legislatorId"],
-            archive.votes,
-          )),
+          ...(await syncRows(tx, tfpVote, ["billId", "legislatorId"], votes, {
+            column: "billId",
+            values: bill_ids,
+          })),
         },
+      ],
+    );
+  }
+
+  public writeNewsletters(
+    newsletters: TfpArchiveRows["newsletters"],
+    options: { dryRun: boolean },
+  ): Promise<ImportRunCounts> {
+    return importTransaction(
+      this.db,
+      { lock: IMPORT_LOCK, busy: BUSY_MESSAGE, ...options },
+      async (tx) => [
         {
           records: "newsletters",
           ...(await upsertRows(
             tx,
             tfpNewsletter,
             [tfpNewsletter.url],
-            archive.newsletters,
+            newsletters,
           )),
         },
-      ];
-    });
+      ],
+    );
   }
 }

@@ -1,7 +1,7 @@
 // Writes that make a table match a list of rows, for imports: they count
-// what they added, changed and removed, and leave unchanged rows alone. Both
-// run in a transaction the caller opens.
-import { getTableColumns, type SQL, sql } from "drizzle-orm";
+// what they added, changed and removed, and leave unchanged rows alone. They
+// run in the transaction importTransaction opens.
+import { getTableColumns, inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { AppDatabase } from "./index.server";
 import type { ImportCounts } from "./schema.server";
@@ -10,6 +10,51 @@ import type { ImportCounts } from "./schema.server";
 export type Transaction = Parameters<
   Parameters<AppDatabase["transaction"]>[0]
 >[0];
+
+/** Another import holds the lock; nothing was written. */
+export class ImportBusyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ImportBusyError";
+  }
+}
+
+/** Ends a dry run's transaction, carrying what it would have returned. */
+class DryRunRollback<Result> extends Error {
+  constructor(readonly result: Result) {
+    super("Dry run");
+  }
+}
+
+/**
+ * Runs an import's writes in one transaction, holding the advisory lock
+ * `lock` so only one import with that lock runs at a time. A second fails at
+ * once with an ImportBusyError (whose message is `busy`) rather than waiting.
+ * With `dryRun`, everything is written and counted, then rolled back.
+ */
+export async function importTransaction<Result>(
+  db: AppDatabase,
+  options: { lock: string; busy: string; dryRun: boolean },
+  work: (tx: Transaction) => Promise<Result>,
+): Promise<Result> {
+  try {
+    return await db.transaction(async (tx) => {
+      // The lock ends with the transaction.
+      const [lock] = (
+        await tx.execute<{ locked: boolean }>(
+          sql`select pg_try_advisory_xact_lock(hashtext(${options.lock})) as locked`,
+        )
+      ).rows;
+      if (!lock?.locked) throw new ImportBusyError(options.busy);
+      const result = await work(tx);
+      if (options.dryRun) throw new DryRunRollback(result);
+      return result;
+    });
+  } catch (error) {
+    if (error instanceof DryRunRollback) return error.result as Result;
+    throw error;
+  }
+}
 
 /** Rows per insert, well under Postgres's limit of 65,535 parameters. */
 const BATCH_SIZE = 500;
@@ -96,16 +141,29 @@ async function removeByKeys(
   }
 }
 
-/** The rows of `table` that `rows` doesn't have, by the `key` columns. */
+/** Limits a sync to the rows whose `column` is one of `values`. */
+export interface SyncScope<Row> {
+  column: keyof Row & string;
+  values: string[];
+}
+
+/**
+ * The rows of `table` (in `scope`, if given) that `rows` doesn't have, by
+ * the `key` columns.
+ */
 async function findMissing<Row extends Record<string, unknown>>(
   tx: Transaction,
   table: PgTable,
   key: (keyof Row & string)[],
   rows: Row[],
+  scope?: SyncScope<Row>,
 ) {
   const columns = getTableColumns(table);
   const fields = Object.fromEntries(key.map((name) => [name, columns[name]]));
-  const existing = (await tx.select(fields as never).from(table)) as Row[];
+  const select = tx.select(fields as never).from(table);
+  const existing = (await (scope
+    ? select.where(inArray(columns[scope.column], scope.values))
+    : select)) as Row[];
   const wanted = new Set(
     rows.map((row) => JSON.stringify(key.map((name) => row[name]))),
   );
@@ -114,16 +172,21 @@ async function findMissing<Row extends Record<string, unknown>>(
     .filter((values) => !wanted.has(JSON.stringify(values)));
 }
 
-/** Upserts the rows, then deletes the ones the database has and they don't. */
+/**
+ * Upserts the rows, then deletes the ones the database has and they don't:
+ * all of them, or only those in `scope` (e.g. the links of the bills being
+ * imported, and not other bills').
+ */
 export async function syncRows<Row extends Record<string, unknown>>(
   tx: Transaction,
   table: PgTable,
   key: (keyof Row & string)[],
   rows: Row[],
+  scope?: SyncScope<Row>,
 ): Promise<ImportCounts> {
   const columns = getTableColumns(table);
   const key_columns = key.map((name) => columns[name] as PgColumn);
-  const missing = await findMissing(tx, table, key, rows);
+  const missing = await findMissing(tx, table, key, rows, scope);
   await removeByKeys(tx, table, key_columns, missing);
   const counts = await upsertRows(tx, table, key_columns, rows);
   return { ...counts, removed: missing.length };

@@ -4,8 +4,24 @@
 // archive's records use, spelled as TFP's Airtable base had them. The import
 // rejects any other, so a new one is added here on purpose.
 
-/** The archive's import's source in import_run, as the dashboard lists it. */
-export const TFP_ARCHIVE_SOURCE = "tfp-archive";
+/**
+ * The import destinations that fill the archive, by their names in
+ * import_run (see server/imports/tfp-destinations.server.ts).
+ */
+export const TFP_DESTINATIONS = {
+  legislators: "tfp-legislators",
+  bills: "tfp-bills",
+  newsletters: "tfp-newsletters",
+} as const;
+
+/**
+ * Every import_run source that changed the archive: its destinations, and
+ * "tfp-archive", the import of TFP's JSON files that came before them.
+ */
+export const TFP_IMPORT_SOURCES = [
+  "tfp-archive",
+  ...Object.values(TFP_DESTINATIONS),
+];
 
 /** Where a bill or a legislator sits: a state's legislature, or Congress. */
 export const TFP_LEVELS = ["State", "National"] as const;

@@ -25,6 +25,8 @@ publicHoistPattern:
 # the router in particular must not be installed twice. Add a dependency here
 # once a second package needs it.
 catalog:
+  "@aws-sdk/client-s3": ^3.1173.0
+  "@aws-sdk/s3-request-presigner": ^3.1173.0
   # Exactly better-auth's version: each release of the plugin needs the
   # better-auth, better-call and @better-auth/utils of the same release.
   "@better-auth/api-key": 1.7.6

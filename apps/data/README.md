@@ -2,7 +2,7 @@
 
 DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server, and it signs people in through DQC's sign-in service with [`@dqc/auth`](../../packages/auth/README.md).
 
-For now it's the archive's tables, the import that fills them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs).
+For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs).
 
 ## Getting started
 
@@ -16,12 +16,13 @@ docker compose up
 Open <http://localhost:3001>. The `install` service installs the dependencies first (see the [root README](../../README.md)). Then, each time the `data` container starts, [`docker/dev-entrypoint.sh`](docker/dev-entrypoint.sh):
 
 1. Creates the database, `dqc_data`, if the Postgres server doesn't have it yet ([`docker/create-database.mjs`](docker/create-database.mjs)).
-2. Applies pending migrations (`drizzle-kit migrate`).
-3. Starts the Vite dev server on port 3001. The repository is bind-mounted, so edits hot-reload.
+2. Creates the resources bucket, `dqc-resources`, in the stack's RustFS if it's missing, and lets the page at <http://localhost:3001> upload to it ([`docker/setup-bucket.mjs`](docker/setup-bucket.mjs)).
+3. Applies pending migrations (`drizzle-kit migrate`).
+4. Starts the Vite dev server on port 3001. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL`; everything else comes from `apps/data/.env`. The database starts empty: see [Importing the archive](#importing-the-archive).
+Compose sets `DATABASE_URL` and the `S3_*` values; everything else comes from `apps/data/.env`. The database starts empty: see [Importing the archive](#importing-the-archive).
 
-To run the dev server on the host instead, start the database with `docker compose up postgres`, create this app's database once with `docker compose exec postgres createdb -U dqc dqc_data`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at it.
+To run the dev server on the host instead, start the database and the storage with `docker compose up postgres rustfs`, create this app's database once with `docker compose exec postgres createdb -U dqc dqc_data`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at it. For imports, copy the `S3_*` values from the data service in [`compose.yaml`](../../compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000`, no `S3_PUBLIC_ENDPOINT`, and `S3_CORS_ORIGINS=http://localhost:3001`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
 
 ## Signing in
 
@@ -35,88 +36,80 @@ The data platform is **its own application in DQC's sign-in service**, not the s
 
 Run these in `apps/data`, or from the root with `pnpm --filter @dqc/data <script>`.
 
-| Script                     | What it does                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                 | Vite dev server on port 3001                                                                                                    |
-| `pnpm build`               | Production build to `.output/`: the server, plus self-contained builds of the migrator, the import and `job` in `.output/tools` |
-| `pnpm start`               | Runs the production build. The Docker image runs migrations first; see [Deploying](#deploying).                                 |
-| `pnpm typecheck`           | `tsc --noEmit`                                                                                                                  |
-| `pnpm run gen-migration`   | Generates a migration in `drizzle/` from changes to the schema                                                                  |
-| `pnpm run migrate`         | Applies pending migrations to `DATABASE_URL`                                                                                    |
-| `pnpm import:tfp <folder>` | Imports TFP's export from a folder (see [Importing the archive](#importing-the-archive))                                        |
-| `pnpm job [name]`          | Runs a job now and waits for it, or lists the jobs (see [Scheduled jobs](#scheduled-jobs))                                      |
+| Script                              | What it does                                                                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Vite dev server on port 3001                                                                                                            |
+| `pnpm build`                        | Production build to `.output/`: the server, plus self-contained builds of the migrator, the bucket's setup and `job` in `.output/tools` |
+| `pnpm start`                        | Runs the production build. The Docker image runs migrations first; see [Deploying](#deploying).                                         |
+| `pnpm typecheck`                    | `tsc --noEmit`                                                                                                                          |
+| `pnpm run gen-migration`            | Generates a migration in `drizzle/` from changes to the schema                                                                          |
+| `pnpm run migrate`                  | Applies pending migrations to `DATABASE_URL`                                                                                            |
+| `pnpm job [name]`                   | Runs a job now and waits for it, or lists the jobs (see [Scheduled jobs](#scheduled-jobs))                                              |
+| `pnpm tfp:json-to-csv <JSON> <CSV>` | Turns TFP's JSON export into CSV files to import (see [Importing the archive](#importing-the-archive))                                  |
 
 Inside Docker, run them with `docker compose exec -w /app/apps/data data npm run <script>`. The container has no pnpm (only the `install` service does), and npm runs the same scripts.
 
+## Imports
+
+Data comes in as **CSV files**, uploaded on the **Imports** page (`/dashboard/imports`), which anyone who can sign in can use:
+
+1. **Upload** one or more files. They go straight from the browser to the resources bucket (an S3-compatible bucket of the data platform's own), with short-lived presigned URLs, as the site's media uploads do. Only CSV is taken: the page refuses other files, and the server then reads each one and discards it, saying why, unless it's UTF-8 CSV with a header row naming its columns (no two the same) and the same number of cells in every row. Up to 50 MB a file.
+2. **Pick a destination**, the table or tables the file fills, on the file's page. The page starts with the one the file was last imported into, or else the one whose fields match the most of its columns.
+3. **Map the columns.** Each of the destination's fields gets one of the file's columns, or none ("Not imported", so it's empty in every record). Each field says what it takes, and shows a few of its column's values. A field is matched to a column with the same name (ignoring case, spaces and punctuation) the first time; after that, the destination's last mapping is the starting point (`import_mapping`).
+4. **Check.** The whole import runs, in a transaction that's then rolled back, and the page lists the problems, or how many records it would add, change and remove.
+5. **Import**, once a check with the same destination and mapping found no problems. It runs in one transaction, so a failure leaves everything as it was, and it takes a Postgres advisory lock: a second import into the same tables fails at once, saying another is running, instead of waiting.
+
+Problems stop a check or an import before anything is written, and are listed by the spreadsheet row they're on (the header is row 1), e.g. `Row 12 (recEjP5asJ4Een84W): State: “Atlantis” isn't a state's name or postal code`. They cover a field without a column that every row needs, a cell that's missing or isn't what its field takes, two rows for the same record, and problems the destination checks across rows or against the database. Fields are checked first; problems that need several fields, or the database, show once those are fixed.
+
+**Every import is logged** in `import_run` (in the `public` schema): the destination (its `source`), the file and who ran it, when it started and finished, whether it succeeded, the counts for each kind of record, and the problems or error if it failed. The dashboard shows the latest imports, and each file's page shows its own. Checks aren't logged. Files stay in the bucket, listed on the Imports page, until they're deleted there; their imports stay in the log. An upload that never finished is deleted a day later, when the next upload starts.
+
+### Adding a destination
+
+A destination is defined in code, with [`defineDestination`](src/server/imports/destinations.server.ts): its name, title and description, its fields, the field that identifies a record, and how its rows are written. Each field has a label, a hint, and a schema from [`cells.server.ts`](src/server/imports/cells.server.ts) that checks and converts a cell (text, one of a list, a whole number, a date, a link, a state, a list in one cell). A field whose schema accepts an empty cell (`.nullable()`) is optional; the others need a column. `toRow` builds what's written from a row's values, `check` looks across rows or in the database, and `write` calls a repository method that writes in one transaction with `importTransaction` (from [`upsert.server.ts`](src/server/database/upsert.server.ts)), which takes the lock and rolls back a check. Add it to `DESTINATIONS` in [`import.server.ts`](src/server/imports/import.server.ts). [`tfp-destinations.server.ts`](src/server/imports/tfp-destinations.server.ts) has three.
+
 ## The TFP archive
 
-The Trans Formations Project tracked anti-trans bills in the United States, with the legislators behind them and how they voted, and sent a newsletter. It has shut down. Its data came out of its Airtable base as three JSON files, and the archive keeps them in the `tfp` schema:
+The Trans Formations Project tracked anti-trans bills in the United States, with the legislators behind them and how they voted, and sent a newsletter. It has shut down. Its data came out of its Airtable base as three JSON files, which [a script](#importing-the-archive) turns into CSV files with the base's field names as headers, and the archive keeps it in the `tfp` schema:
 
-| Table                 | From                                                  | Keyed by                      |
-| --------------------- | ----------------------------------------------------- | ----------------------------- |
-| `tfp.bill`            | `bills.json`                                          | Airtable's record id (`rec…`) |
-| `tfp.legislator`      | `reps.json`                                           | Airtable's record id          |
-| `tfp.bill_legislator` | Each bill's `sponsors` and `representativesToContact` | Bill, legislator and role     |
-| `tfp.vote`            | Each bill's `yeaVotes` and `nayVotes`                 | Bill and legislator           |
-| `tfp.newsletter`      | `newsletters.json`                                    | The newsletter's link         |
+| Table                 | Destination       | From                                                                 | Keyed by                      |
+| --------------------- | ----------------- | -------------------------------------------------------------------- | ----------------------------- |
+| `tfp.legislator`      | `tfp-legislators` | `legislators.csv` (from `reps.json`)                                 | Airtable's record id (`rec…`) |
+| `tfp.bill`            | `tfp-bills`       | `bills.csv`                                                          | Airtable's record id          |
+| `tfp.bill_legislator` | `tfp-bills`       | Each bill's Sponsors and Representatives to Contact, as lists of ids | Bill, legislator and role     |
+| `tfp.vote`            | `tfp-bills`       | Each bill's Yea Votes and Nay Votes, as lists of ids                 | Bill and legislator           |
+| `tfp.newsletter`      | `tfp-newsletters` | `newsletters.csv`                                                    | The newsletter's link         |
 
 Some things to know about it:
 
-- **Legislators, not representatives.** `reps.json` holds senators and assembly members as well as representatives, in the states and in Congress, so the tables call them legislators.
-- **States are postal codes** (`TX`), from the export's names ("Texas"). A bill in Congress has no state; a member of Congress has the state they represent.
+- **Legislators, not representatives.** TFP's "reps" are senators and assembly members as well as representatives, in the states and in Congress, so the tables call them legislators.
+- **States are postal codes** (`TX`), from the export's names ("Texas"); the import takes either. A bill in Congress has no state; a member of Congress has the state they represent.
 - **Case names aren't unique.** A state reuses bill numbers across sessions (TX SB12 in 2023 and in 2025), so `case_name` has no unique constraint; the id tells them apart.
-- **The value lists** (statuses, progress, categories, parties, roles) in [`src/lib/tfp.ts`](src/lib/tfp.ts) are the ones the export uses. A value outside them stops the import.
+- **The value lists** (statuses, progress, categories, parties, roles) in [`src/lib/tfp.ts`](src/lib/tfp.ts) are the ones the export uses. A value outside them is a problem, so a new one is added there on purpose.
 - **Newsletter links lose their subscriber ids.** Some of the export's Mailchimp links carry the `e=` id of the subscriber who copied them; the import takes it out.
-- **Text is trimmed and blanks are null**, and a Follow the Money id of 0 (none) is null.
+- **Text is trimmed and blanks are null**, and a Follow the Money id of 0 (none) is null. A link typed without its scheme (`docs.legis.wisconsin.gov/...`) gets `https://`; dates can be `2025-09-19` or `9/19/2025`.
 
 [`src/lib/states.ts`](src/lib/states.ts) has the states and their codes, and the schema is in [`schema.server.ts`](src/server/database/schema.server.ts).
 
 ### Importing the archive
 
-The export's files are never committed. Put `bills.json`, `reps.json` and `newsletters.json` in a folder (the root's `data/` is git-ignored for this), then, from the repository root:
+The export's files are never committed. Put `bills.json`, `reps.json` and `newsletters.json` in a folder (the root's `data/` is git-ignored for this), then turn them into CSV files, from the repository root:
 
 ```sh
-pnpm --filter @dqc/data import:tfp data
+pnpm --filter @dqc/data tfp:json-to-csv data data/csv
 ```
 
-A relative folder is from where the command was run. It writes to `DATABASE_URL`, which `.env.example` points at the dev stack's database. It can also run in the `data` container, which has the repository at `/app`: `docker compose exec -w /app/apps/data data npm run import:tfp -- /app/data`.
+[The script](scripts/tfp-json-to-csv.mjs) writes `legislators.csv`, `bills.csv` and `newsletters.csv`, copying the values as they are (the import checks and cleans them). A list goes in one cell: record ids and categories separated by commas, headlines one per line. A field it doesn't know stops it, rather than being left out. Relative folders are from where the command was run.
 
-It prints what it did for each kind of record:
+Then, on the Imports page, upload the three files and import them, **legislators first**: the bills list legislators by id, and a bill that lists one who isn't in the archive is a problem. The columns match the fields by name, so each import is a check and then an import. The first time, they add 9,483 legislators, 1,803 bills, 12,376 sponsors and contacts, 38,359 votes and 178 newsletters.
 
-```text
-Imported the TFP archive from /path/to/dqc-main/data (run 1).
-  legislators: 9483 added, 0 changed, 0 unchanged
-  bills: 1803 added, 0 changed, 0 unchanged
-  sponsors and contacts: 12376 added, 0 changed, 0 unchanged
-  votes: 38359 added, 0 changed, 0 unchanged
-  newsletters: 178 added, 0 changed, 0 unchanged
-```
-
-**In production**, the image has the import too, as `.output/tools/import-tfp.mjs`. Copy the folder into the running container, then run it there:
-
-```sh
-docker cp data <container>:/tmp/tfp
-docker exec <container> npm run import:tfp -- /tmp/tfp
-```
-
-### What the import does
-
-[`archive.server.ts`](src/server/tfp/archive.server.ts) checks every record before anything is written. Any of these stops the import, with every problem listed (the first 20, then a count):
-
-- a field the import doesn't know, or a required one that's missing
-- a value outside the value lists, an unknown state, a malformed id, link or date. Links must be `http` or `https`; one typed without its scheme (`docs.legis.wisconsin.gov/...`) gets `https://`.
-- an id or a newsletter link that's listed twice
-- a bill whose sponsors, contacts or votes name a legislator `reps.json` doesn't have
-- a legislator listed as voting both yea and nay on a bill
-
-[`import.server.ts`](src/server/tfp/import.server.ts) then has [`TfpArchiveRepository`](src/server/repositories/tfp-archive.repository.server.ts) write everything in one transaction, so a failure leaves the archive as it was:
+### What an import into the archive does
 
 - **Running it again is safe.** Records already there and unchanged are left alone; ones that differ are updated, and the counts say which.
-- **A bill's sponsors, contacts and votes follow the files.** If the files no longer list one, it's removed.
-- **Bills, legislators and newsletters are never removed**, even if the files leave them out.
-- **One import at a time.** It takes a Postgres advisory lock, and a second import fails at once instead of waiting.
+- **Bills, legislators and newsletters are added and updated, never removed**, even if a file leaves some out. So a file can hold only the records that are new or changed.
+- **A bills import replaces the sponsors, contacts and votes of the bills in its file**: one its rows no longer list is removed. Other bills' are left alone.
+- **One import into the archive at a time**, whichever of its tables.
 
-**Every run is logged** in `import_run` (in the `public` schema): its source (`tfp-archive`), when it started and finished, whether it succeeded, the counts for each kind of record, and the error if it failed. The dashboard shows the latest runs.
+Imports of TFP's JSON files, before the CSV imports, are in the log as `tfp-archive` ("TFP archive (JSON)").
 
 ## The API
 
@@ -193,9 +186,10 @@ flowchart LR
   R --> DB[("Postgres")]
 ```
 
-- **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportRunsRepository`, `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
+- **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportFilesRepository`, `ImportMappingsRepository`, `ImportRunsRepository`, `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
 - **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_auth_middleware` first, then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`.
-- **Code that isn't a server function makes the repositories it needs** from `db`: the API's datasets, the jobs' work, and the commands (`import:tfp`, `job`), as the site's feed does. Services take theirs as arguments instead (the job runner, the archive's import), so a server function can pass its own.
+- **Code that isn't a server function makes the repositories it needs** from `db`: the API's datasets, the jobs' work, and the `job` command, as the site's feed does. Services take theirs as arguments instead (the job runner, the imports and their destinations), so a server function can pass its own.
+- **The resources bucket** ([`storage.server.ts`](src/server/storage.server.ts)) isn't a repository: server functions get it with `requireResourceStorage()`, as the site's media functions get theirs.
 - **Better Auth** reads and writes its own tables: signing in, through `@dqc/auth`, and making and checking API keys, through [`api-keys.server.ts`](src/server/api-keys.server.ts).
 
 ## Project layout
@@ -203,34 +197,39 @@ flowchart LR
 ```text
 apps/data/
 ├── Dockerfile                Production image, built from the repository root (see Deploying)
-├── docker/                   Dev entrypoint and database creator, production start script, the tools' build
-│                             config and the image's package.json
+├── docker/                   Dev entrypoint, database creator and bucket setup, production start script, the
+│                             tools' build config and the image's package.json
 ├── drizzle/                  Generated SQL migrations (one folder each)
 ├── drizzle.config.ts         drizzle-kit: schema path, output folder
 ├── vite.config.ts            TanStack Start + Nitro (with the jobs' schedule) + Tailwind + React, on port 3001
 ├── public/                   favicon.ico, and a robots.txt that keeps crawlers out
+├── scripts/                  tfp-json-to-csv.mjs: TFP's JSON export as CSV files to import
 └── src/
-    ├── components/           Header, Footer, NotFound
-    ├── lib/                  The app's name, the states, TFP's value lists and the jobs (safe for the browser)
-    ├── routes/               File routes: login, the dashboard, API keys and jobs (under _authenticated), api/auth,
-    │                         api/health, and the API under api/v1
+    ├── components/           Header, Footer, NotFound, the CSV uploader and an import run's item
+    ├── lib/                  The app's name, the states, TFP's value lists, the jobs and what the Imports pages
+    │                         share (safe for the browser)
+    ├── routes/               File routes: login, the dashboard, imports, API keys and jobs (under _authenticated),
+    │                         api/auth, api/health, and the API under api/v1
     ├── server/
     │   ├── database/         The schema (with @dqc/auth's tables), the connection, the production migrator, and the
     │   │                     imports' upsert and sync
     │   ├── datasets/         The datasets the API serves
     │   ├── functions/        Server functions the routes call (*.functions.ts)
+    │   ├── imports/          Reading CSV files, checking cells, the destinations (the TFP archive's three), and
+    │   │                     the import itself
     │   ├── jobs/             The jobs' work, the runner, their Nitro task and command
     │   ├── middleware/       Function middleware that puts a repository in context (*.middleware.ts)
     │   ├── repositories/     Database access, one class per table or group of tables (*.repository.server.ts)
-    │   ├── tfp/              The archive's checks, its import and the import's command
     │   ├── api-keys.server.ts  Making and checking keys, with Better Auth's plugin
-    │   └── api-v1.server.ts  What every API route shares: checking the key, JSON responses and errors
+    │   ├── api-v1.server.ts  What every API route shares: checking the key, JSON responses and errors
+    │   ├── env.server.ts     The resources bucket's settings
+    │   └── storage.server.ts The resources bucket: presigned uploads, reading and deleting files
     └── styles/styles.css     @dqc/ui's styles
 ```
 
 ## Deploying
 
-Production runs the image built from the [`Dockerfile`](Dockerfile), in the same way as the site's (see [its README](../site/README.md#deploying) for the details): a Gitea Actions runner builds it and pushes it to the registry, and Dokploy pulls it. Each time the container starts, [`docker/start.mjs`](docker/start.mjs) applies pending migrations, then starts the server on port 3000, which also runs the [scheduled jobs](#scheduled-jobs): there's nothing to schedule in Dokploy. The image's `HEALTHCHECK` requests `GET /api/health`.
+Production runs the image built from the [`Dockerfile`](Dockerfile), in the same way as the site's (see [its README](../site/README.md#deploying) for the details): a Gitea Actions runner builds it and pushes it to the registry, and Dokploy pulls it. Each time the container starts, [`docker/start.mjs`](docker/start.mjs) applies pending migrations, prepares the resources bucket if `S3_CORS_ORIGINS` is set, then starts the server on port 3000, which also runs the [scheduled jobs](#scheduled-jobs): there's nothing to schedule in Dokploy. The image's `HEALTHCHECK` requests `GET /api/health`.
 
 [`.gitea/workflows/build-data.yml`](../../.gitea/workflows/build-data.yml) builds it on each push to `main` that changes the data platform or what it's built from, and pushes it as `gitea.dqc.dev/dqc/dqc-data`, tagged with the short commit hash and `latest`. It uses the same registry secrets as the site's workflow, and its own optional `DOKPLOY_DATA_WEBHOOK_URL`.
 
@@ -238,17 +237,19 @@ Production runs the image built from the [`Dockerfile`](Dockerfile), in the same
 
 1. **The database.** Create it on the production Postgres server, next to the site's, e.g. `createdb dqc_data`, owned by a user of its own. The migrations make its tables the first time the container starts.
 2. **The sign-in application.** Add one for the data platform in DQC's sign-in service, with `https://<domain>/api/auth/callback/dqc` in its redirect URIs (see [Signing in](#signing-in)).
-3. **The Dokploy application.** Its source is **Docker**, with the image `gitea.dqc.dev/dqc/dqc-data:latest` from the Gitea registry. Turn on Auto Deploy, and copy its webhook URL into the repository secret `DOKPLOY_DATA_WEBHOOK_URL`.
-4. **Its environment**, below.
-5. **Its domain**, e.g. `data.dqc.dev`, pointed at container port **3000**, with HTTPS.
+3. **The resources bucket**, for the [imports](#imports): an S3-compatible bucket of its own (not the site's media bucket), kept private, e.g. on Cloudflare R2 (`S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`, `S3_REGION=auto`), with credentials that can read, write and delete in it. Browsers upload to it, so it needs a CORS rule allowing `PUT` with a `content-type` header from the data platform's origin: set `S3_CORS_ORIGINS` to that origin and the container sets the rule each time it starts (replacing the bucket's others), or add it yourself and leave `S3_CORS_ORIGINS` unset. Without a bucket, the platform runs, and the Imports page says uploads aren't configured.
+4. **The Dokploy application.** Its source is **Docker**, with the image `gitea.dqc.dev/dqc/dqc-data:latest` from the Gitea registry. Turn on Auto Deploy, and copy its webhook URL into the repository secret `DOKPLOY_DATA_WEBHOOK_URL`.
+5. **Its environment**, below.
+6. **Its domain**, e.g. `data.dqc.dev`, pointed at container port **3000**, with HTTPS.
 
-| Variables            | Value                                                             |
-| -------------------- | ----------------------------------------------------------------- |
-| `NODE_ENV`, `PORT`   | Set by the image (`production`, `3000`)                           |
-| `DATABASE_URL`       | The data platform's database, never the site's                    |
-| `BETTER_AUTH_URL`    | The public origin, e.g. `https://data.dqc.dev`                    |
-| `BETTER_AUTH_SECRET` | A long random value of its own, e.g. `openssl rand -base64 32`    |
-| `DQC_*`              | The data platform's sign-in application: its client and endpoints |
+| Variables            | Value                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `PORT`   | Set by the image (`production`, `3000`)                                                                                     |
+| `DATABASE_URL`       | The data platform's database, never the site's                                                                              |
+| `BETTER_AUTH_URL`    | The public origin, e.g. `https://data.dqc.dev`                                                                              |
+| `BETTER_AUTH_SECRET` | A long random value of its own, e.g. `openssl rand -base64 32`                                                              |
+| `DQC_*`              | The data platform's sign-in application: its client and endpoints                                                           |
+| `S3_*`               | The resources bucket and its credentials (see `.env.example`). `S3_CORS_ORIGINS` (e.g. `https://data.dqc.dev`) is optional. |
 
 ### Trying the image locally
 

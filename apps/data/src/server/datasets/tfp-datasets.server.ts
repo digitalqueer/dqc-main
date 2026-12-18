@@ -1,6 +1,6 @@
 // Server-only: the Trans Formations Project's archive, as three datasets of
 // the API: its bills, legislators and newsletters.
-import { TFP_ARCHIVE_SOURCE } from "../../lib/tfp";
+import { TFP_IMPORT_SOURCES } from "../../lib/tfp";
 import { db } from "../database/index.server";
 import { ImportRunsRepository } from "../repositories/import-runs.repository.server";
 import { TfpArchiveRepository } from "../repositories/tfp-archive.repository.server";
@@ -11,8 +11,8 @@ const SOURCE = "Trans Formations Project";
 const archive = new TfpArchiveRepository(db);
 const import_runs = new ImportRunsRepository(db);
 
-/** When the archive last imported successfully. */
-const archiveUpdatedAt = () => import_runs.lastSucceededAt(TFP_ARCHIVE_SOURCE);
+/** When an import last changed the archive. */
+const archiveUpdatedAt = () => import_runs.lastSucceededAt(TFP_IMPORT_SOURCES);
 
 const bills: DatasetDefinition = {
   id: "tfp-bills",

@@ -9,10 +9,12 @@
     "typecheck": "tsc --noEmit",
     "gen-migration": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
-    "import:tfp": "tsx src/server/tfp/import-cli.server.ts",
+    "tfp:json-to-csv": "node scripts/tfp-json-to-csv.mjs",
     "job": "tsx src/server/jobs/run-job-cli.server.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-request-presigner": "catalog:",
     "@better-auth/api-key": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@dqc/auth": "workspace:*",
@@ -23,6 +25,7 @@
     "@tanstack/react-start": "catalog:",
     "better-auth": "catalog:",
     "croner": "^10.0.1",
+    "csv-parse": "^7.0.3",
     "dotenv": "catalog:",
     "drizzle-orm": "catalog:",
     "lucide-react": "catalog:",
@@ -30,6 +33,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
+    "uuid": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

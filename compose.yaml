@@ -7,7 +7,8 @@
 #   data      the data platform's dev server (apps/data), with its own
 #             database, dqc_data, on the same postgres
 #   postgres  database; pending migrations run each time an app starts
-#   rustfs    S3-compatible storage for the site's media; console at
+#   rustfs    S3-compatible storage: the site's media, and the data
+#             platform's resources (CSV files to import); console at
 #             http://localhost:9001
 #   imgproxy  renders media straight from the bucket
 #
@@ -29,6 +30,7 @@ name: dqc-main
 
 x-dev-values:
   bucket: &bucket dqc-media
+  resources-bucket: &resources-bucket dqc-resources
   s3-access-key: &s3-access-key dqc
   s3-secret-key: &s3-secret-key dqc-dev-secret
   imgproxy-key: &imgproxy-key e3dccd691b04fa72fa5805d933b60d348ce3d84ad01263324e06ed94bac562a0
@@ -107,10 +109,23 @@ services:
     environment:
       # Made on first start if it's missing (apps/data/docker/create-database.mjs).
       DATABASE_URL: postgresql://dqc:dqc@postgres:5432/dqc_data
+      # The resources bucket, for the CSV files uploaded to import.
+      S3_BUCKET: *resources-bucket
+      S3_REGION: us-east-1
+      S3_ENDPOINT: http://rustfs:9000
+      # Upload URLs are signed for the host the browser sends them to.
+      S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-9000}
+      S3_FORCE_PATH_STYLE: "true"
+      S3_ACCESS_KEY_ID: *s3-access-key
+      S3_SECRET_ACCESS_KEY: *s3-secret-key
+      # Pages allowed to upload to the bucket (apps/data/docker/setup-bucket.mjs).
+      S3_CORS_ORIGINS: http://localhost:3001
     depends_on:
       install:
         condition: service_completed_successfully
       postgres:
+        condition: service_healthy
+      rustfs:
         condition: service_healthy
 
   postgres:

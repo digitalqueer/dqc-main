@@ -1,6 +1,6 @@
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, max } from "drizzle-orm";
 import type { AppDatabase } from "../database/index.server";
-import { type ImportRun, importRun } from "../database/schema.server";
+import { type ImportRun, importRun, user } from "../database/schema.server";
 
 /** What a run did, per kind of record (see import_run's counts). */
 export type ImportRunCounts = NonNullable<ImportRun["counts"]>;
@@ -13,9 +13,14 @@ export class ImportRunsRepository {
     this.db = db;
   }
 
-  /** Logs the start of an import from `source`, e.g. "tfp-archive". */
-  public async startRun(source: string) {
-    const rows = await this.db.insert(importRun).values({ source }).returning();
+  /** Logs the start of an import of a file into a destination (`source`). */
+  public async startRun(run: {
+    source: string;
+    fileId: string;
+    fileName: string;
+    startedBy: string;
+  }) {
+    const rows = await this.db.insert(importRun).values(run).returning();
     if (!rows[0]) throw new Error("Couldn't log the import.");
     return rows[0];
   }
@@ -38,22 +43,27 @@ export class ImportRunsRepository {
       .where(eq(importRun.id, id));
   }
 
-  /** The latest `limit` runs, newest first. */
-  public listRecent(limit: number) {
+  /** The latest `limit` runs (of one file, if given), newest first, with who ran them. */
+  public listRecent(limit: number, file_id?: string) {
     return this.db
-      .select()
+      .select({ ...getTableColumns(importRun), startedByName: user.name })
       .from(importRun)
+      .leftJoin(user, eq(user.id, importRun.startedBy))
+      .where(file_id ? eq(importRun.fileId, file_id) : undefined)
       .orderBy(desc(importRun.startedAt), desc(importRun.id))
       .limit(limit);
   }
 
-  /** When `source` last imported successfully, or null if it never has. */
-  public async lastSucceededAt(source: string) {
+  /** When one of `sources` last imported successfully, or null if none has. */
+  public async lastSucceededAt(sources: string[]) {
     const rows = await this.db
       .select({ at: max(importRun.finishedAt) })
       .from(importRun)
       .where(
-        and(eq(importRun.source, source), eq(importRun.status, "succeeded")),
+        and(
+          inArray(importRun.source, sources),
+          eq(importRun.status, "succeeded"),
+        ),
       );
     return rows[0]?.at ?? null;
   }
