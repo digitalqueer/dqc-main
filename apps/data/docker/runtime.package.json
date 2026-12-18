@@ -1,9 +1,10 @@
 {
   "name": "dqc-data",
   "private": true,
-  "description": "The production image's package.json (see the Dockerfile), so `npm run migrate` and `npm run import:tfp -- <folder>` work in the container. The image has no node_modules: each script runs a self-contained build from .output/tools.",
+  "description": "The production image's package.json (see the Dockerfile), so `npm run migrate`, `npm run import:tfp -- <folder>` and `npm run job -- <name>` work in the container. The image has no node_modules: each script runs a self-contained build from .output/tools.",
   "scripts": {
     "migrate": "node .output/tools/migrate.mjs",
-    "import:tfp": "node .output/tools/import-tfp.mjs"
+    "import:tfp": "node .output/tools/import-tfp.mjs",
+    "job": "node .output/tools/run-job.mjs"
   }
 }
