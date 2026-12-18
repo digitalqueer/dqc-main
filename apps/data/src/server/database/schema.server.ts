@@ -12,7 +12,9 @@ import {
   primaryKey,
   text,
   timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
+import { type ColumnMapping, IMPORT_FILE_STATUSES } from "../../lib/imports";
 import { JOB_RUN_STATUSES, JOB_TRIGGERS } from "../../lib/jobs";
 import { US_STATE_CODES } from "../../lib/states";
 import {
@@ -81,7 +83,55 @@ export const apiKey = pgTable(
   ],
 );
 
-// <-- Imports -->
+// <-- Imports (see server/imports) -->
+/**
+ * A CSV file uploaded on the Imports page, kept in the resources bucket at
+ * `storageKey` until it's deleted there. "pending" from the upload's start
+ * until the file is checked; only "ready" files are listed.
+ */
+export const importFile = pgTable(
+  "import_file",
+  {
+    id: uuid("id").primaryKey(),
+    storageKey: text("storage_key").notNull().unique(),
+    /** The name it was uploaded with, e.g. "bills.csv". */
+    fileName: text("file_name").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    status: text("status", { enum: IMPORT_FILE_STATUSES })
+      .default("pending")
+      .notNull(),
+    /** Its columns' names, from its header row, once it's checked. */
+    headers: text("headers").array(),
+    /** How many rows it has after the header row. */
+    rowCount: integer("row_count"),
+    /** A few of each column's values, to show while mapping, by header. */
+    sample: jsonb("sample").$type<Record<string, string[]>>(),
+    uploadedBy: text("uploaded_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("import_file_status_created_at_idx").on(
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
+export type ImportFile = typeof importFile.$inferSelect;
+export type NewImportFile = typeof importFile.$inferInsert;
+
+/** The column mapping last used for each destination, to start the next from. */
+export const importMapping = pgTable("import_mapping", {
+  /** The destination's name, e.g. "tfp-bills". */
+  destination: text("destination").primaryKey(),
+  columns: jsonb("columns").$type<ColumnMapping>().notNull(),
+  updatedBy: text("updated_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const IMPORT_STATUSES = ["running", "succeeded", "failed"] as const;
 
 /** How many records an import added, changed, removed or left as they were. */
@@ -92,13 +142,25 @@ export interface ImportCounts {
   unchanged: number;
 }
 
-/** One run of an import, e.g. of the TFP archive's files. */
+/** One run of an import: a file into a destination. */
 export const importRun = pgTable(
   "import_run",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    /** What was imported, e.g. "tfp-archive". */
+    /**
+     * Where it imported to: a destination's name, e.g. "tfp-bills", or
+     * "tfp-archive" for the JSON import that came before them.
+     */
     source: text("source").notNull(),
+    /** The file it read, while it's kept; file_name keeps its name. */
+    fileId: uuid("file_id").references(() => importFile.id, {
+      onDelete: "set null",
+    }),
+    fileName: text("file_name"),
+    /** Who ran it, on the Imports page. */
+    startedBy: text("started_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
     status: text("status", { enum: IMPORT_STATUSES })
       .default("running")
       .notNull(),
@@ -143,8 +205,8 @@ export const jobRun = pgTable(
 export type JobRun = typeof jobRun.$inferSelect;
 
 // <-- The Trans Formations Project's archive (see lib/tfp.ts) -->
-// Imported from TFP's export (server/tfp/import.server.ts), and never edited
-// here. Records keep their Airtable ids, e.g. "recEjP5asJ4Een84W".
+// Imported from CSV files of TFP's export (server/imports/tfp-destinations.server.ts),
+// and never edited here. Records keep their Airtable ids, e.g. "recEjP5asJ4Een84W".
 export const tfp = pgSchema("tfp");
 
 export const tfpBill = tfp.table(

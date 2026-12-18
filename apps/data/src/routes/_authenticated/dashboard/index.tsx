@@ -1,8 +1,8 @@
-import { LocalTime } from "@dqc/ui/LocalTime";
 import Main from "@dqc/ui/Main";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArchiveIcon, DownloadIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ImportRunItem } from "@/components/ImportRunItem";
 import { pageTitle } from "@/lib/app";
 import { getDashboard } from "@/server/functions/dashboard.functions";
 
@@ -58,9 +58,14 @@ function RouteComponent() {
         </SectionHeading>
         {tfp.bills.count === 0 ? (
           <p className="text-neutral-300 italic">
-            Nothing imported yet. Import TFP's export with{" "}
-            <code>pnpm --filter @dqc/data import:tfp &lt;folder&gt;</code> (see
-            the README).
+            Nothing imported yet. Upload TFP's CSV files on the{" "}
+            <Link
+              to="/dashboard/imports"
+              className="underline hover:text-white focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Imports
+            </Link>{" "}
+            page, then import the legislators, the bills and the newsletters.
           </p>
         ) : (
           <dl className="grid gap-2 sm:grid-cols-2">
@@ -108,30 +113,7 @@ function RouteComponent() {
         ) : (
           <ul className="flex flex-col gap-2">
             {imports.map((run) => (
-              <li
-                key={run.id}
-                className="flex flex-col gap-1 border border-neutral-700 p-3"
-              >
-                <p>
-                  <span className="font-semibold">{run.source}</span>, run{" "}
-                  {run.id}: {run.status}, <LocalTime date={run.startedAt} />
-                </p>
-                {run.counts && (
-                  <p className="text-sm text-neutral-300">
-                    {run.counts
-                      .map(
-                        (counts) =>
-                          `${counts.records}: ${n(counts.added)} added, ${n(counts.changed)} changed${counts.removed > 0 ? `, ${n(counts.removed)} removed` : ""}, ${n(counts.unchanged)} unchanged`,
-                      )
-                      .join("; ")}
-                  </p>
-                )}
-                {run.error && (
-                  <pre className="overflow-x-auto text-sm whitespace-pre-wrap text-red-300">
-                    {run.error}
-                  </pre>
-                )}
-              </li>
+              <ImportRunItem key={run.id} run={run} />
             ))}
           </ul>
         )}

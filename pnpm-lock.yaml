@@ -164,6 +164,12 @@ settings:
 
 catalogs:
   default:
+    '@aws-sdk/client-s3':
+      specifier: ^3.1173.0
+      version: 3.1173.0
+    '@aws-sdk/s3-request-presigner':
+      specifier: ^3.1173.0
+      version: 3.1173.0
     '@better-auth/api-key':
       specifier: 1.7.6
       version: 1.7.6
@@ -259,6 +265,12 @@ importers:
 
   apps/data:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: 'catalog:'
+        version: 3.1173.0
+      '@aws-sdk/s3-request-presigner':
+        specifier: 'catalog:'
+        version: 3.1173.0
       '@better-auth/api-key':
         specifier: 'catalog:'
         version: 1.7.6(@better-auth/core@1.7.6(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-call@1.4.0(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.4.2)(better-auth@1.7.6(@tanstack/react-start@1.168.57(crossws@0.4.12(srvx@1.0.5))(esbuild@0.28.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.9)(vite@8.3.0(@types/node@26.6.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@1.0.0-rc.4)(drizzle-orm@1.0.0-rc.4(@types/pg@8.23.1)(pg@8.23.0)(zod@4.6.5))(pg@8.23.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.15)(vitest@5.1.1(@types/node@26.6.2)(jsdom@26.1.0)(vite@8.3.0(@types/node@26.6.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.15))))(better-call@1.4.0(zod@4.6.5))
@@ -289,6 +301,9 @@ importers:
       croner:
         specifier: ^10.0.1
         version: 10.0.1
+      csv-parse:
+        specifier: ^7.0.3
+        version: 7.0.3
       dotenv:
         specifier: 'catalog:'
         version: 18.0.4
@@ -310,6 +325,9 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
+      uuid:
+        specifier: 'catalog:'
+        version: 14.0.2
       zod:
         specifier: 'catalog:'
         version: 4.6.5
@@ -348,10 +366,10 @@ importers:
   apps/site:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1173.0
+        specifier: 'catalog:'
         version: 3.1173.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1173.0
+        specifier: 'catalog:'
         version: 3.1173.0
       '@dqc/auth':
         specifier: workspace:*
@@ -2484,6 +2502,9 @@ packages:
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
+
+  csv-parse@7.0.3:
+    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
 
   data-urls@5.0.0:
     resolution: {integrity: sha512-ZYP5VBHshaDAiVZxjbRVcFJpc+4xGgT0bK3vzy1HLN8jTO975HEbuYzZJcHoQEY5K1a0z8YayJkyVETa08eNTg==}
@@ -5341,6 +5362,8 @@ snapshots:
       rrweb-cssom: 0.8.0
 
   csstype@3.2.3: {}
+
+  csv-parse@7.0.3: {}
 
   data-urls@5.0.0:
     dependencies:

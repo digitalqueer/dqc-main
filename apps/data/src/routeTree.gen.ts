@@ -15,10 +15,13 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedDashboardRouteRouteImport } from './routes/_authenticated/dashboard/route'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
+import { Route as AuthenticatedDashboardImportsRouteRouteImport } from './routes/_authenticated/dashboard/imports/route'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard/jobs'
 import { Route as AuthenticatedDashboardKeysRouteImport } from './routes/_authenticated/dashboard/keys'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as AuthenticatedDashboardImportsIndexRouteImport } from './routes/_authenticated/dashboard/imports/index'
+import { Route as AuthenticatedDashboardImportsFileIdRouteImport } from './routes/_authenticated/dashboard/imports/$fileId'
 import { Route as ApiV1DatasetsIndexRouteImport } from './routes/api/v1/datasets/index'
 import { Route as ApiV1DatasetsDatasetIdIndexRouteImport } from './routes/api/v1/datasets/$datasetId/index'
 import { Route as ApiV1DatasetsDatasetIdRowsRouteImport } from './routes/api/v1/datasets/$datasetId/rows'
@@ -54,6 +57,12 @@ const AuthenticatedDashboardIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
+const AuthenticatedDashboardImportsRouteRoute =
+  AuthenticatedDashboardImportsRouteRouteImport.update({
+    id: '/imports',
+    path: '/imports',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
 const AuthenticatedDashboardJobsRoute =
   AuthenticatedDashboardJobsRouteImport.update({
     id: '/jobs',
@@ -76,6 +85,18 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedDashboardImportsIndexRoute =
+  AuthenticatedDashboardImportsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedDashboardImportsRouteRoute,
+  } as any)
+const AuthenticatedDashboardImportsFileIdRoute =
+  AuthenticatedDashboardImportsFileIdRouteImport.update({
+    id: '/$fileId',
+    path: '/$fileId',
+    getParentRoute: () => AuthenticatedDashboardImportsRouteRoute,
+  } as any)
 const ApiV1DatasetsIndexRoute = ApiV1DatasetsIndexRouteImport.update({
   id: '/api/v1/datasets/',
   path: '/api/v1/datasets/',
@@ -99,11 +120,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/dashboard': typeof AuthenticatedDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/dashboard/imports': typeof AuthenticatedDashboardImportsRouteRouteWithChildren
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
+  '/dashboard/imports/': typeof AuthenticatedDashboardImportsIndexRoute
   '/api/v1/datasets/': typeof ApiV1DatasetsIndexRoute
   '/api/v1/datasets/$datasetId/rows': typeof ApiV1DatasetsDatasetIdRowsRoute
   '/api/v1/datasets/$datasetId/': typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -117,6 +141,8 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
+  '/dashboard/imports': typeof AuthenticatedDashboardImportsIndexRoute
   '/api/v1/datasets': typeof ApiV1DatasetsIndexRoute
   '/api/v1/datasets/$datasetId/rows': typeof ApiV1DatasetsDatasetIdRowsRoute
   '/api/v1/datasets/$datasetId': typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -128,11 +154,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/_authenticated/dashboard/imports': typeof AuthenticatedDashboardImportsRouteRouteWithChildren
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
+  '/_authenticated/dashboard/imports/': typeof AuthenticatedDashboardImportsIndexRoute
   '/api/v1/datasets/': typeof ApiV1DatasetsIndexRoute
   '/api/v1/datasets/$datasetId/rows': typeof ApiV1DatasetsDatasetIdRowsRoute
   '/api/v1/datasets/$datasetId/': typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -144,11 +173,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard'
     | '/api/health'
+    | '/dashboard/imports'
     | '/dashboard/jobs'
     | '/dashboard/keys'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/dashboard/'
+    | '/dashboard/imports/$fileId'
+    | '/dashboard/imports/'
     | '/api/v1/datasets/'
     | '/api/v1/datasets/$datasetId/rows'
     | '/api/v1/datasets/$datasetId/'
@@ -162,6 +194,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/v1/$'
     | '/dashboard'
+    | '/dashboard/imports/$fileId'
+    | '/dashboard/imports'
     | '/api/v1/datasets'
     | '/api/v1/datasets/$datasetId/rows'
     | '/api/v1/datasets/$datasetId'
@@ -172,11 +206,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authenticated/dashboard'
     | '/api/health'
+    | '/_authenticated/dashboard/imports'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/keys'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/imports/$fileId'
+    | '/_authenticated/dashboard/imports/'
     | '/api/v1/datasets/'
     | '/api/v1/datasets/$datasetId/rows'
     | '/api/v1/datasets/$datasetId/'
@@ -238,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
+    '/_authenticated/dashboard/imports': {
+      id: '/_authenticated/dashboard/imports'
+      path: '/imports'
+      fullPath: '/dashboard/imports'
+      preLoaderRoute: typeof AuthenticatedDashboardImportsRouteRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
     '/_authenticated/dashboard/jobs': {
       id: '/_authenticated/dashboard/jobs'
       path: '/jobs'
@@ -266,6 +310,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/dashboard/imports/': {
+      id: '/_authenticated/dashboard/imports/'
+      path: '/'
+      fullPath: '/dashboard/imports/'
+      preLoaderRoute: typeof AuthenticatedDashboardImportsIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardImportsRouteRoute
+    }
+    '/_authenticated/dashboard/imports/$fileId': {
+      id: '/_authenticated/dashboard/imports/$fileId'
+      path: '/$fileId'
+      fullPath: '/dashboard/imports/$fileId'
+      preLoaderRoute: typeof AuthenticatedDashboardImportsFileIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardImportsRouteRoute
+    }
     '/api/v1/datasets/': {
       id: '/api/v1/datasets/'
       path: '/api/v1/datasets'
@@ -290,7 +348,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedDashboardImportsRouteRouteChildren {
+  AuthenticatedDashboardImportsFileIdRoute: typeof AuthenticatedDashboardImportsFileIdRoute
+  AuthenticatedDashboardImportsIndexRoute: typeof AuthenticatedDashboardImportsIndexRoute
+}
+
+const AuthenticatedDashboardImportsRouteRouteChildren: AuthenticatedDashboardImportsRouteRouteChildren =
+  {
+    AuthenticatedDashboardImportsFileIdRoute:
+      AuthenticatedDashboardImportsFileIdRoute,
+    AuthenticatedDashboardImportsIndexRoute:
+      AuthenticatedDashboardImportsIndexRoute,
+  }
+
+const AuthenticatedDashboardImportsRouteRouteWithChildren =
+  AuthenticatedDashboardImportsRouteRoute._addFileChildren(
+    AuthenticatedDashboardImportsRouteRouteChildren,
+  )
+
 interface AuthenticatedDashboardRouteRouteChildren {
+  AuthenticatedDashboardImportsRouteRoute: typeof AuthenticatedDashboardImportsRouteRouteWithChildren
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardKeysRoute: typeof AuthenticatedDashboardKeysRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
@@ -298,6 +375,8 @@ interface AuthenticatedDashboardRouteRouteChildren {
 
 const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRouteChildren =
   {
+    AuthenticatedDashboardImportsRouteRoute:
+      AuthenticatedDashboardImportsRouteRouteWithChildren,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardKeysRoute: AuthenticatedDashboardKeysRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
