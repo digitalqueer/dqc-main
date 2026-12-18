@@ -1,33 +1,33 @@
 // Runs the scheduled jobs (lib/jobs.ts lists them) and records each run in
-// job_run. Three things start a run: Nitro's scheduler (task.server.ts, set up
-// in vite.config.ts), Run now on the Jobs page, and `npm run job`.
+// job_run, through a JobRunsRepository. Three things start a run: Nitro's
+// scheduler (task.server.ts, set up in vite.config.ts), Run now on the Jobs
+// page, and `npm run job`.
 //
 // One run of a job at a time, across every process and container on the
-// database: a run holds a Postgres advisory lock for as long as it runs, on a
-// connection of its own, and a run that can't take the lock doesn't start.
-// If the process stops mid-run (a deploy, a crash), Postgres drops the lock
-// with the connection. The run's row is left "running" until the next run of
-// the job, or the Jobs page, takes the lock and marks it interrupted.
+// database: a run holds the job's lock (JobRunsRepository.tryLock) for as
+// long as it runs, and a run that can't take the lock doesn't start. If the
+// process stops mid-run (a deploy, a crash), Postgres drops the lock with the
+// connection. The run's row is left "running" until the next run of the job,
+// or the Jobs page, takes the lock and marks it interrupted.
 //
 // So a job must be safe to run again after it was cut off partway through.
 //
 // Every server runs the schedule, e.g. two containers during a deploy. At a
 // scheduled time, the first to take the lock runs the job; the others find it
 // running, or see that it ran this minute, and skip.
-
-import { and, eq, gte } from "drizzle-orm";
-import type { PoolClient } from "pg";
 import type { JobName, JobTrigger } from "../../lib/jobs";
-import { type AppDatabase, db } from "../database/index.server";
-import { jobRun } from "../database/schema.server";
+import type {
+  JobLock,
+  JobRunEnd,
+  JobRunsRepository,
+} from "../repositories/job-runs.repository.server";
 import { cleanUp } from "./clean-up.server";
 
-export interface JobContext {
-  db: AppDatabase;
-}
-
-/** A job's work. Resolves to a sentence saying what it did. */
-type JobWork = (context: JobContext) => Promise<string>;
+/**
+ * A job's work. Resolves to a sentence saying what it did; throws to fail
+ * the run.
+ */
+type JobWork = () => Promise<string>;
 
 const WORK: Record<JobName, JobWork> = {
   "clean-up": cleanUp,
@@ -38,9 +38,7 @@ export type JobStarter =
   | { trigger: Exclude<JobTrigger, "dashboard"> }
   | { trigger: "dashboard"; user_id: string };
 
-export type JobOutcome =
-  | { status: "succeeded"; summary: string }
-  | { status: "failed"; error: string };
+export type JobOutcome = JobRunEnd;
 
 /** A run that didn't start: another is running, or this minute's scheduled run is done. */
 export type SkippedJob = { status: "busy" } | { status: "already_ran" };
@@ -76,72 +74,17 @@ function formatDuration(milliseconds: number) {
     : `${(milliseconds / 1000).toFixed(1)}s`;
 }
 
-// <-- The lock -->
-// Session-level, so it lasts beyond any one transaction, until it's unlocked
-// or the connection closes. Keyed like the TFP import's lock.
-async function tryLock(client: PoolClient, job: string) {
-  const result = await client.query<{ locked: boolean }>(
-    "select pg_try_advisory_lock(hashtext($1)) as locked",
-    [`job:${job}`],
-  );
-  return result.rows[0]?.locked === true;
-}
-
-/**
- * Unlocks the job (if it was locked) and returns the connection to the pool.
- * A connection that can't unlock is closed instead, which unlocks it too.
- */
-async function release(client: PoolClient, job: string, is_locked: boolean) {
-  if (!is_locked) {
-    client.release();
-    return;
-  }
-  try {
-    await client.query("select pg_advisory_unlock(hashtext($1))", [
-      `job:${job}`,
-    ]);
-    client.release();
-  } catch (error) {
-    client.release(error instanceof Error ? error : new Error(String(error)));
-  }
-}
-
-/**
- * Marks the job's runs still marked running as interrupted. Only while
- * holding its lock, when none of them can still be running.
- */
-async function markInterrupted(job: string) {
-  await db
-    .update(jobRun)
-    .set({
-      status: "interrupted",
-      error: "It stopped before it finished, e.g. when the server restarted.",
-    })
-    .where(and(eq(jobRun.job, job), eq(jobRun.status, "running")));
-}
-
-/** Whether a scheduled run of the job started this minute, cron's smallest step. */
-async function hasScheduledRunThisMinute(job: string) {
+/** The start of this minute: cron's smallest step. */
+function startOfMinute() {
   const minute = new Date();
   minute.setSeconds(0, 0);
-  const [run] = await db
-    .select({ id: jobRun.id })
-    .from(jobRun)
-    .where(
-      and(
-        eq(jobRun.job, job),
-        eq(jobRun.trigger, "schedule"),
-        gte(jobRun.startedAt, minute),
-      ),
-    )
-    .limit(1);
-  return run !== undefined;
+  return minute;
 }
 
-// <-- Runs -->
 /** Does the job's work, records how it went, then unlocks. Never rejects. */
 async function finish(
-  client: PoolClient,
+  job_runs: JobRunsRepository,
+  lock: JobLock,
   name: JobName,
   run_id: number,
   starter: JobStarter,
@@ -150,29 +93,18 @@ async function finish(
   const started_at = performance.now();
   let outcome: JobOutcome;
   try {
-    outcome = { status: "succeeded", summary: await WORK[name]({ db }) };
+    outcome = { status: "succeeded", summary: await WORK[name]() };
   } catch (error) {
     outcome = { status: "failed", error: errorMessage(error) };
     console.error(`${label} failed:`, error);
   }
   try {
-    await db
-      .update(jobRun)
-      .set(
-        outcome.status === "succeeded"
-          ? {
-              status: "succeeded",
-              finishedAt: new Date(),
-              summary: outcome.summary,
-            }
-          : { status: "failed", finishedAt: new Date(), error: outcome.error },
-      )
-      .where(eq(jobRun.id, run_id));
+    await job_runs.finishRun(run_id, outcome);
   } catch (error) {
     // Left "running", it's marked interrupted later (see above).
     console.error(`${label}: couldn't record how it ended:`, error);
   } finally {
-    await release(client, name, true);
+    await lock.release();
   }
   if (outcome.status === "succeeded") {
     const duration = formatDuration(performance.now() - started_at);
@@ -187,54 +119,45 @@ async function finish(
  * its outcome; rejects if it couldn't start, e.g. when the database is down.
  */
 export async function startJob(
+  job_runs: JobRunsRepository,
   name: JobName,
   starter: JobStarter,
 ): Promise<StartedJob> {
-  const client = await db.$client.connect();
-  let is_locked = false;
+  const lock = await job_runs.tryLock(name);
+  if (!lock) return { status: "busy" };
   let run_id: number;
   try {
-    is_locked = await tryLock(client, name);
-    if (!is_locked) {
-      await release(client, name, false);
-      return { status: "busy" };
-    }
-    await markInterrupted(name);
+    await job_runs.markInterrupted(name);
     if (
       starter.trigger === "schedule" &&
-      (await hasScheduledRunThisMinute(name))
+      (await job_runs.hasScheduledRunSince(name, startOfMinute()))
     ) {
-      await release(client, name, true);
+      await lock.release();
       return { status: "already_ran" };
     }
-    const [run] = await db
-      .insert(jobRun)
-      .values({
-        job: name,
-        trigger: starter.trigger,
-        startedBy: starter.trigger === "dashboard" ? starter.user_id : null,
-        startedAt: new Date(),
-      })
-      .returning({ id: jobRun.id });
-    if (!run) throw new Error("Couldn't record the run.");
-    run_id = run.id;
+    run_id = await job_runs.startRun({
+      job: name,
+      trigger: starter.trigger,
+      startedBy: starter.trigger === "dashboard" ? starter.user_id : null,
+    });
   } catch (error) {
-    await release(client, name, is_locked);
+    await lock.release();
     throw error;
   }
   return {
     status: "started",
     run_id,
-    finished: finish(client, name, run_id, starter),
+    finished: finish(job_runs, lock, name, run_id, starter),
   };
 }
 
 /** Runs the job and waits for it to finish, unless it's skipped (see startJob). */
 export async function runJob(
+  job_runs: JobRunsRepository,
   name: JobName,
   starter: JobStarter,
 ): Promise<JobOutcome | SkippedJob> {
-  const started = await startJob(name, starter);
+  const started = await startJob(job_runs, name, starter);
   return started.status === "started" ? started.finished : started;
 }
 
@@ -243,19 +166,14 @@ export async function runJob(
  * page: those of every job whose lock is free, since none of its runs can
  * still be running.
  */
-export async function markInterruptedRuns() {
-  const jobs = await db
-    .selectDistinct({ job: jobRun.job })
-    .from(jobRun)
-    .where(eq(jobRun.status, "running"));
-  for (const { job } of jobs) {
-    const client = await db.$client.connect();
-    let is_locked = false;
+export async function markInterruptedRuns(job_runs: JobRunsRepository) {
+  for (const job of await job_runs.listJobsWithRunningRuns()) {
+    const lock = await job_runs.tryLock(job);
+    if (!lock) continue;
     try {
-      is_locked = await tryLock(client, job);
-      if (is_locked) await markInterrupted(job);
+      await job_runs.markInterrupted(job);
     } finally {
-      await release(client, job, is_locked);
+      await lock.release();
     }
   }
 }

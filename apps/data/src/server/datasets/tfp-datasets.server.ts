@@ -1,31 +1,18 @@
 // Server-only: the Trans Formations Project's archive, as three datasets of
 // the API: its bills, legislators and newsletters.
-import { and, asc, count, desc, eq, max } from "drizzle-orm";
+import { TFP_ARCHIVE_SOURCE } from "../../lib/tfp";
 import { db } from "../database/index.server";
-import {
-  importRun,
-  tfpBill,
-  tfpLegislator,
-  tfpNewsletter,
-} from "../database/schema.server";
-import { TFP_ARCHIVE_SOURCE } from "../tfp/import.server";
+import { ImportRunsRepository } from "../repositories/import-runs.repository.server";
+import { TfpArchiveRepository } from "../repositories/tfp-archive.repository.server";
 import type { DatasetDefinition } from "./datasets.server";
 
 const SOURCE = "Trans Formations Project";
 
+const archive = new TfpArchiveRepository(db);
+const import_runs = new ImportRunsRepository(db);
+
 /** When the archive last imported successfully. */
-async function archiveUpdatedAt() {
-  const [row] = await db
-    .select({ at: max(importRun.finishedAt) })
-    .from(importRun)
-    .where(
-      and(
-        eq(importRun.source, TFP_ARCHIVE_SOURCE),
-        eq(importRun.status, "succeeded"),
-      ),
-    );
-  return row?.at ?? null;
-}
+const archiveUpdatedAt = () => import_runs.lastSucceededAt(TFP_ARCHIVE_SOURCE);
 
 const bills: DatasetDefinition = {
   id: "tfp-bills",
@@ -75,29 +62,8 @@ const bills: DatasetDefinition = {
     },
   ],
   updatedAt: archiveUpdatedAt,
-  count: async () =>
-    (await db.select({ count: count() }).from(tfpBill))[0]?.count ?? 0,
-  rows: ({ limit, offset }) =>
-    db
-      .select({
-        caseName: tfpBill.caseName,
-        state: tfpBill.state,
-        level: tfpBill.level,
-        status: tfpBill.status,
-        progress: tfpBill.progress,
-        categories: tfpBill.categories,
-        lastActivityOn: tfpBill.lastActivityOn,
-        summary: tfpBill.summary,
-        informationUrl: tfpBill.informationUrl,
-      })
-      .from(tfpBill)
-      .orderBy(
-        desc(tfpBill.lastActivityOn),
-        asc(tfpBill.caseName),
-        asc(tfpBill.id),
-      )
-      .limit(limit)
-      .offset(offset),
+  count: () => archive.countBills(),
+  rows: (page) => archive.listBills(page),
 };
 
 const legislators: DatasetDefinition = {
@@ -138,29 +104,8 @@ const legislators: DatasetDefinition = {
     { key: "email", label: "Email", type: "text", description: null },
   ],
   updatedAt: archiveUpdatedAt,
-  count: async () =>
-    (await db.select({ count: count() }).from(tfpLegislator))[0]?.count ?? 0,
-  rows: ({ limit, offset }) =>
-    db
-      .select({
-        name: tfpLegislator.name,
-        party: tfpLegislator.party,
-        role: tfpLegislator.role,
-        level: tfpLegislator.level,
-        state: tfpLegislator.state,
-        district: tfpLegislator.district,
-        reelectionOn: tfpLegislator.reelectionOn,
-        website: tfpLegislator.website,
-        email: tfpLegislator.email,
-      })
-      .from(tfpLegislator)
-      .orderBy(
-        asc(tfpLegislator.state),
-        asc(tfpLegislator.name),
-        asc(tfpLegislator.id),
-      )
-      .limit(limit)
-      .offset(offset),
+  count: () => archive.countLegislators(),
+  rows: (page) => archive.listLegislators(page),
 };
 
 const newsletters: DatasetDefinition = {
@@ -180,19 +125,8 @@ const newsletters: DatasetDefinition = {
     },
   ],
   updatedAt: archiveUpdatedAt,
-  count: async () =>
-    (await db.select({ count: count() }).from(tfpNewsletter))[0]?.count ?? 0,
-  rows: ({ limit, offset }) =>
-    db
-      .select({
-        sentOn: tfpNewsletter.sentOn,
-        headlines: tfpNewsletter.headlines,
-        url: tfpNewsletter.url,
-      })
-      .from(tfpNewsletter)
-      .orderBy(desc(tfpNewsletter.sentOn), asc(tfpNewsletter.url))
-      .limit(limit)
-      .offset(offset),
+  count: () => archive.countNewsletters(),
+  rows: (page) => archive.listNewsletters(page),
 };
 
 export const TFP_DATASETS = [bills, legislators, newsletters];

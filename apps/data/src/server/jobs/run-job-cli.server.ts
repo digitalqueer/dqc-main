@@ -7,6 +7,7 @@
 // if the job is already running.
 import { isJobName, JOBS } from "../../lib/jobs";
 import { db } from "../database/index.server";
+import { JobRunsRepository } from "../repositories/job-runs.repository.server";
 import { runJob } from "./jobs.server";
 
 const name = process.argv[2];
@@ -25,7 +26,9 @@ if (!process.env.DATABASE_URL) {
 
 try {
   // The run logs how it went (see jobs.server.ts).
-  const outcome = await runJob(name, { trigger: "cli" });
+  const outcome = await runJob(new JobRunsRepository(db), name, {
+    trigger: "cli",
+  });
   if (outcome.status === "busy") {
     console.error(`${name} is already running.`);
   }

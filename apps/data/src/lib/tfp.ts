@@ -4,6 +4,9 @@
 // archive's records use, spelled as TFP's Airtable base had them. The import
 // rejects any other, so a new one is added here on purpose.
 
+/** The archive's import's source in import_run, as the dashboard lists it. */
+export const TFP_ARCHIVE_SOURCE = "tfp-archive";
+
 /** Where a bill or a legislator sits: a state's legislature, or Congress. */
 export const TFP_LEVELS = ["State", "National"] as const;
 export type TfpLevel = (typeof TFP_LEVELS)[number];

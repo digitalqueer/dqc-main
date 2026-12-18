@@ -1,4 +1,5 @@
-// Server-only: API keys for /api/v1, made with Better Auth's API key plugin.
+// Server-only: API keys for /api/v1, made and checked with Better Auth's API
+// key plugin. Listing and revoking them is ApiKeysRepository's.
 //
 // `keys` is a Better Auth instance of its own, used only from server code:
 // it isn't mounted at /api/auth, so the plugin's HTTP routes aren't served
@@ -7,7 +8,6 @@
 import { apiKey as apiKeyPlugin } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { betterAuth } from "better-auth";
-import { desc, eq } from "drizzle-orm";
 import { API_KEY_NAME_MAX_LENGTH } from "../lib/api-keys";
 import { db } from "./database/index.server";
 import {
@@ -51,24 +51,6 @@ export const keys = betterAuth({
   ],
 });
 
-/** Every key, newest first, with who made it. Never the keys themselves. */
-export async function listApiKeys() {
-  return db
-    .select({
-      id: apiKey.id,
-      name: apiKey.name,
-      start: apiKey.start,
-      createdBy: user.name,
-      createdAt: apiKey.createdAt,
-      lastRequest: apiKey.lastRequest,
-      expiresAt: apiKey.expiresAt,
-      enabled: apiKey.enabled,
-    })
-    .from(apiKey)
-    .leftJoin(user, eq(user.id, apiKey.referenceId))
-    .orderBy(desc(apiKey.createdAt));
-}
-
 /**
  * Makes a key for `user_id`. The result has the key itself, which is never
  * shown again.
@@ -95,13 +77,4 @@ export async function createApiKey({
     key: created.key,
     expiresAt: created.expiresAt,
   };
-}
-
-/** Deletes a key, so it stops working at once. Returns its name, or null if it's gone. */
-export async function revokeApiKey(id: string) {
-  const [revoked] = await db
-    .delete(apiKey)
-    .where(eq(apiKey.id, id))
-    .returning({ name: apiKey.name });
-  return revoked ? { name: revoked.name ?? "the key" } : null;
 }
