@@ -1,6 +1,11 @@
 import { datasetIdSchema } from "@dqc/data-contract";
 import Button from "@dqc/ui/Button";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+} from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -151,7 +156,10 @@ function TablePages({ block, label, initial, problem, path }: TablePagesProps) {
           // Focusable, so the table can be scrolled sideways with the keyboard.
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region
           tabIndex={0}
-          className={`overflow-x-auto transition-opacity ${is_loading ? "opacity-60" : ""}`}
+          // Relative, so the cells' screen-reader text (absolutely positioned)
+          // scrolls with the table: otherwise it sits past the table's edge,
+          // outside this box, and the whole page scrolls sideways to reach it.
+          className={`relative overflow-x-auto transition-opacity ${is_loading ? "opacity-60" : ""}`}
         >
           <table className="my-0! w-full">
             <caption id={caption_id} className="sr-only">
@@ -181,9 +189,10 @@ function TablePages({ block, label, initial, problem, path }: TablePagesProps) {
                 </tr>
               ) : (
                 table.rows.map((row, index) => (
-                  // Rows have no id of their own; a page's are replaced whole.
+                  // Rows have no id of their own; a page's are replaced whole,
+                  // and its cells start over (e.g. long text, closed again).
                   // biome-ignore lint/suspicious/noArrayIndexKey: see above
-                  <tr key={index}>
+                  <tr key={`${table.page}:${index}`}>
                     {table.columns.map((column, column_index) => {
                       const cell = formatCell(column, row[column.key]);
                       const width = cellWidth(cell);
@@ -319,15 +328,73 @@ function UpdatedDate({ value }: { value: string }) {
   );
 }
 
+/** Text longer than this (e.g. a bill's summary) is cut to a few lines. */
+const LONG_TEXT_LENGTH = 120;
+
+const isLongText = (cell: FormattedCell) =>
+  cell.kind === "text" && cell.text.length > LONG_TEXT_LENGTH;
+
 /**
  * Short values (an id, a state, a date) stay on one line; longer text wraps,
- * but not narrower than 14rem. Otherwise a narrow screen squeezes every
+ * but not narrower than 14rem, and long text not narrower than 20rem, so its
+ * few lines hold a good part of it. Otherwise a narrow screen squeezes every
  * column before the table scrolls sideways.
  */
 function cellWidth(cell: FormattedCell) {
-  return cell.kind === "empty" || cell.text.length <= 24
-    ? "whitespace-nowrap"
-    : "min-w-56";
+  if (cell.kind === "empty" || cell.text.length <= 24) {
+    return "whitespace-nowrap";
+  }
+  return isLongText(cell) ? "min-w-80" : "min-w-56";
+}
+
+/**
+ * Long text, cut to three lines so its row stays a few lines tall, with a
+ * button for the rest. Screen readers read all of it either way. The button
+ * is there while something is cut off: until the browser measures, long text
+ * is taken to be, though a wide enough column may fit it.
+ */
+function LongText({ text }: { text: string }) {
+  const id = useId();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [is_open, set_is_open] = useState(false);
+  const [is_cut, set_is_cut] = useState(true);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || is_open) return;
+    const measure = () =>
+      set_is_cut(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    // Again whenever its width changes, e.g. the window is resized.
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [is_open]);
+
+  return (
+    <>
+      <span id={id} ref={ref} className={is_open ? "block" : "line-clamp-3"}>
+        {text}
+      </span>
+      {(is_cut || is_open) && (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={is_open}
+          aria-controls={id}
+          className="mt-1 -ml-2 font-normal text-neutral-300"
+          onClick={() => set_is_open((open) => !open)}
+        >
+          {is_open ? "Show less" : "Show more"}
+          {is_open ? (
+            <ChevronUpIcon aria-hidden size={14} strokeWidth={1.5} />
+          ) : (
+            <ChevronDownIcon aria-hidden size={14} strokeWidth={1.5} />
+          )}
+        </Button>
+      )}
+    </>
+  );
 }
 
 function Cell({ cell }: { cell: FormattedCell }) {
@@ -340,7 +407,7 @@ function Cell({ cell }: { cell: FormattedCell }) {
         </>
       );
     case "text":
-      return cell.text;
+      return isLongText(cell) ? <LongText text={cell.text} /> : cell.text;
     case "link":
       return (
         <a href={cell.href} target="_blank" rel="noreferrer">
