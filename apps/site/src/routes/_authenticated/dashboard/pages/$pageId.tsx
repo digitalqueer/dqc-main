@@ -83,8 +83,10 @@ function Editor({
         status={status}
         on_status_change={set_status}
         preview_data={preview_data}
-        save_draft={(content) => save_draft({ data: { id: page.id, content } })}
-        publish={(content) => publish({ data: { id: page.id, content } })}
+        save_draft={({ content }) =>
+          save_draft({ data: { id: page.id, content } })
+        }
+        publish={({ content }) => publish({ data: { id: page.id, content } })}
         // / and /about are always there: their routes would 404 without them.
         unpublish={
           page.isFixed ? undefined : () => unpublish({ data: { id: page.id } })

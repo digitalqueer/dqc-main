@@ -1,4 +1,5 @@
 import { asc, desc, eq, getColumns, sql } from "drizzle-orm";
+import type { PageBlock } from "../../lib/pages";
 import type { RichTextDocument } from "../../lib/rich-text";
 import type { AppDatabase } from "../database/index.server";
 import { buildReorderQuery, nextSortOrder } from "../database/ordering.server";
@@ -31,7 +32,7 @@ export class ProjectsRepository {
 
   /**
    * Projects plus whether each has a published page (publishing requires
-   * text, so published means there's something to read).
+   * text or a block, so published means there's something to show).
    */
   private selectWithPageStatus() {
     return this.db
@@ -132,13 +133,21 @@ export class ProjectsRepository {
     return rows[0] ?? null;
   }
 
-  /** Saves the draft, creating the page on first save. The public page is unchanged. */
+  /**
+   * Saves the draft (the write-up and its blocks), creating the page on first
+   * save. The public page is unchanged.
+   */
   public async saveProjectPageDraft(
     project_id: string,
     content: RichTextDocument,
+    blocks: PageBlock[],
   ) {
     const now = new Date();
-    const draft = { draftContent: content, draftUpdatedAt: now };
+    const draft = {
+      draftContent: content,
+      draftBlocks: blocks,
+      draftUpdatedAt: now,
+    };
     const rows = await this.db
       .insert(projectPage)
       .values({ projectId: project_id, ...draft })
@@ -150,16 +159,22 @@ export class ProjectsRepository {
     return rows[0];
   }
 
-  /** Saves `content` as the draft and makes it the public page, in one write. */
+  /**
+   * Saves `content` and `blocks` as the draft and makes them the public page,
+   * in one write.
+   */
   public async publishProjectPage(
     project_id: string,
     content: RichTextDocument,
+    blocks: PageBlock[],
   ) {
     const now = new Date();
     const page = {
       draftContent: content,
+      draftBlocks: blocks,
       draftUpdatedAt: now,
       publishedContent: content,
+      publishedBlocks: blocks,
       publishedAt: now,
     };
     const rows = await this.db
@@ -177,7 +192,7 @@ export class ProjectsRepository {
   public async unpublishProjectPage(project_id: string) {
     const rows = await this.db
       .update(projectPage)
-      .set({ publishedContent: null, publishedAt: null })
+      .set({ publishedContent: null, publishedBlocks: null, publishedAt: null })
       .where(eq(projectPage.projectId, project_id))
       .returning();
     return rows[0] ?? null;

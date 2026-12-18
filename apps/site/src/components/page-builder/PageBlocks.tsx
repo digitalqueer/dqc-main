@@ -4,6 +4,7 @@
 // ./fields.
 import { RichTextRenderer } from "@/components/rich-text/RichTextRenderer";
 import type { PageBlock, PageData } from "@/lib/pages";
+import type { RichTextDocument } from "@/lib/rich-text";
 import { ActionsBlock } from "./blocks/ActionsBlock";
 import { DatasetTableBlock } from "./blocks/DatasetTableBlock";
 import { DefinitionBlock } from "./blocks/DefinitionBlock";
@@ -17,6 +18,8 @@ interface PageBlocksProps {
    * intro block opens the page: the intro is its h2 then.
    */
   title: string;
+  /** A project's write-up: text that opens the page, above its blocks. */
+  write_up?: RichTextDocument;
   blocks: readonly PageBlock[];
   data: PageData;
   /**
@@ -26,10 +29,26 @@ interface PageBlocksProps {
   path?: string;
 }
 
-export function PageBlocks({ title, blocks, data, path }: PageBlocksProps) {
+export function PageBlocks({
+  title,
+  write_up,
+  blocks,
+  data,
+  path,
+}: PageBlocksProps) {
+  const opens_with_intro = !write_up && blocks[0]?.type === "lede";
   return (
     <>
-      {blocks[0]?.type !== "lede" && <h2 className="sr-only">{title}</h2>}
+      {!opens_with_intro && <h2 className="sr-only">{title}</h2>}
+      {write_up && (
+        // It opens the page, so like <Prose>'s first child, its own first
+        // child has no top margin.
+        <RichTextRenderer
+          document={write_up}
+          media={data.media}
+          className="rich-text [&>:first-child]:mt-0"
+        />
+      )}
       {blocks.map((block) => (
         <PageBlockView key={block.id} block={block} data={data} path={path} />
       ))}

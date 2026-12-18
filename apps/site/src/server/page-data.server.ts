@@ -1,6 +1,7 @@
 // Server-only: what a page's blocks need besides their own fields (see
 // PageData in lib/pages.ts), loaded with the page so it renders in one go.
 import { type PageBlock, type PageData, PROJECT_LIST_MAX } from "../lib/pages";
+import type { RichTextDocument } from "../lib/rich-text";
 import { loadPageDatasets } from "./data-api.server";
 import { getServerEnv } from "./env.server";
 import { resolveRichTextMedia } from "./media/rich-text-media.server";
@@ -23,12 +24,17 @@ interface PageDataSources {
  * lookup, and the first page of each table, from the data platform. With
  * `for_any_block`, it's loaded for every block type, at the most a block can
  * show, for the editor's preview of blocks that haven't been added yet; for
- * tables, that's the list of datasets, for their fields.
+ * tables, that's the list of datasets, for their fields. `documents` are other
+ * text the page shows (a project's write-up), whose images are looked up with
+ * the blocks'.
  */
 export async function loadPageData(
   sources: PageDataSources,
   blocks: readonly PageBlock[],
-  { for_any_block = false } = {},
+  {
+    for_any_block = false,
+    documents = [],
+  }: { for_any_block?: boolean; documents?: readonly RichTextDocument[] } = {},
 ): Promise<PageData> {
   const of_type = <T extends PageBlock["type"]>(type: T) =>
     blocks.filter(
@@ -68,6 +74,7 @@ export async function loadPageData(
       : null;
 
   const media = await resolveRichTextMedia(sources.media, [
+    ...documents,
     ...of_type("rich_text").map((block) => block.content),
     ...team.map((member) => member.bio),
   ]);
