@@ -4,7 +4,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useState } from "react";
-import { PublishingEditor } from "@/components/rich-text/PublishingEditor";
+import {
+  type PageDraft,
+  PageEditor,
+} from "@/components/page-builder/PageEditor";
+import { PROJECT_PAGE_BLOCK_TYPES } from "@/lib/projects";
+import { EMPTY_RICH_TEXT_DOCUMENT } from "@/lib/rich-text";
 import { siteTitle } from "@/lib/site";
 import {
   getProjectPageEditor,
@@ -45,30 +50,45 @@ type EditorData = Awaited<ReturnType<typeof getProjectPageEditor>>;
 function ProjectPageEditor({
   project,
   content,
+  blocks,
   status: loaded_status,
+  preview_data,
 }: EditorData) {
   const save_draft = useServerFn(saveProjectPageDraft);
   const publish = useServerFn(publishProjectPage);
   const unpublish = useServerFn(unpublishProjectPage);
   const [status, set_status] = useState(loaded_status);
 
+  // The editor has a write-up, so it's always there.
+  const to_input = ({ content: { blocks }, write_up }: PageDraft) => ({
+    data: {
+      id: project.id,
+      content: write_up ?? EMPTY_RICH_TEXT_DOCUMENT,
+      blocks,
+    },
+  });
+
   return (
     <Main>
-      <PublishingEditor
+      <PageEditor
         title={project.name}
         details={
           <p className="text-sm break-all text-neutral-300">
             /projects/{project.id}
           </p>
         }
-        noun="page"
-        initial_content={content}
+        write_up={{
+          initial_content: content,
+          label: `Write-up for ${project.name}`,
+          placeholder: "Write about this project…",
+        }}
+        initial_blocks={blocks}
+        block_types={PROJECT_PAGE_BLOCK_TYPES}
         status={status}
         on_status_change={set_status}
-        save_draft={(content) =>
-          save_draft({ data: { id: project.id, content } })
-        }
-        publish={(content) => publish({ data: { id: project.id, content } })}
+        preview_data={preview_data}
+        save_draft={(draft) => save_draft(to_input(draft))}
+        publish={(draft) => publish(to_input(draft))}
         unpublish={() => unpublish({ data: { id: project.id } })}
         unpublish_confirmation={{
           title: `Unpublish the page for ${project.name}?`,
@@ -88,8 +108,6 @@ function ProjectPageEditor({
             </Link>
           )
         }
-        editor_label={`Page content for ${project.name}`}
-        placeholder="Write about this project…"
       />
     </Main>
   );

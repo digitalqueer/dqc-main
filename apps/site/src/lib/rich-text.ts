@@ -41,6 +41,11 @@ export function isWithinRichTextLimit(json: string) {
   return new TextEncoder().encode(json).length <= RICH_TEXT_MAX_BYTES;
 }
 
+/** A document with nothing in it, e.g. a write-up that hasn't been started. */
+export const EMPTY_RICH_TEXT_DOCUMENT: RichTextDocument = {
+  root: { type: "root", children: [] },
+};
+
 export const richTextDocumentSchema = z
   .object({
     root: z.looseObject({

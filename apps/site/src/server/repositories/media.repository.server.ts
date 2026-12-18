@@ -144,14 +144,19 @@ export class MediaRepository {
   /**
    * The posts, project pages, and bios that show this image, live or in a
    * saved draft. Images only show at the top level of a document, so that's
-   * where this looks (a jsonb containment check).
+   * where this looks (a jsonb containment check), in a project page's
+   * write-up and in its Text blocks.
    */
   public async findMediaUsage(id: string): Promise<MediaUse[]> {
-    const needle = JSON.stringify([
-      { type: RICH_TEXT_IMAGE_TYPE, mediaId: id },
+    const image = { type: RICH_TEXT_IMAGE_TYPE, mediaId: id };
+    const needle = JSON.stringify([image]);
+    const block_needle = JSON.stringify([
+      { type: "rich_text", content: { root: { children: [image] } } },
     ]);
     const shows = (column: AnyPgColumn) =>
       sql<boolean>`coalesce(${column} -> 'root' -> 'children' @> ${needle}::jsonb, false)`;
+    const shows_in_blocks = (column: AnyPgColumn) =>
+      sql<boolean>`coalesce(${column} @> ${block_needle}::jsonb, false)`;
     const [posts, pages, bios] = await Promise.all([
       this.db
         .select({
@@ -167,7 +172,7 @@ export class MediaRepository {
         .select({
           id: project.id,
           title: project.name,
-          is_live: shows(projectPage.publishedContent),
+          is_live: sql<boolean>`(${shows(projectPage.publishedContent)} or ${shows_in_blocks(projectPage.publishedBlocks)})`,
         })
         .from(projectPage)
         .innerJoin(project, eq(project.id, projectPage.projectId))
@@ -175,6 +180,8 @@ export class MediaRepository {
           or(
             shows(projectPage.publishedContent),
             shows(projectPage.draftContent),
+            shows_in_blocks(projectPage.publishedBlocks),
+            shows_in_blocks(projectPage.draftBlocks),
           ),
         )
         .orderBy(asc(project.name)),

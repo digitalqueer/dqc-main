@@ -396,18 +396,21 @@ export function pageBlockSummary(block: PageBlock) {
 
 // <-- Content -->
 
-/** What a page stores, as its draft and as what's published. */
-export const pageContentSchema = z
-  .object({ blocks: z.array(pageBlockSchema).max(PAGE_MAX_BLOCKS) })
+/** A list of blocks, as a page (or a project's page, below its write-up) saves it. */
+export const pageBlocksSchema = z
+  .array(pageBlockSchema)
+  .max(PAGE_MAX_BLOCKS)
   .refine(
-    ({ blocks }) =>
-      new Set(blocks.map((block) => block.id)).size === blocks.length,
+    (blocks) => new Set(blocks.map((block) => block.id)).size === blocks.length,
     "Two blocks have the same id",
   )
   .refine(
-    (content) => isWithinPageContentLimit(JSON.stringify(content)),
+    (blocks) => isWithinPageContentLimit(JSON.stringify({ blocks })),
     "This page is too large to save",
   );
+
+/** What a page stores, as its draft and as what's published. */
+export const pageContentSchema = z.object({ blocks: pageBlocksSchema });
 export type PageContent = z.output<typeof pageContentSchema>;
 
 /** True when serialized page content fits the storage limit. */
@@ -423,7 +426,11 @@ export function isWithinPageContentLimit(json: string) {
 export function readPageBlocks(
   content: PageContent | null | undefined,
 ): PageBlock[] {
-  const blocks: unknown = content?.blocks;
+  return readBlocks(content?.blocks);
+}
+
+/** `readPageBlocks` for a stored list of blocks, e.g. a project page's. */
+export function readBlocks(blocks: unknown): PageBlock[] {
   if (!Array.isArray(blocks)) return [];
   return blocks.flatMap((block) => {
     const parsed = pageBlockSchema.safeParse(block);

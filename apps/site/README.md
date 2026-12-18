@@ -293,7 +293,7 @@ Everything under `src/routes/_authenticated/` needs a session (see [Authenticati
 - **`/dashboard/pages`:** the pages built from blocks (see [Pages](#pages)), and a new page with the + button. **`/dashboard/pages/$pageId`** edits a page's blocks, and its title, slug, description and share card text under Details, where a page can also be deleted.
 - **`/dashboard/menu`:** the header's menu (see [The menu](#the-menu)).
 - **`/dashboard/posts`:** thoughts and statements, drafts first. New posts start as drafts; **`/dashboard/posts/$postId`** is where they're written and published.
-- **`/dashboard/projects`:** active and past projects, each in the order it's listed on the site (drag a row's handle, or focus it and use the arrow keys). **`/dashboard/projects/$projectId`** writes the project's page.
+- **`/dashboard/projects`:** active and past projects, each in the order it's listed on the site (drag a row's handle, or focus it and use the arrow keys). **`/dashboard/projects/$projectId`** writes the project's page: its write-up, and blocks below it (see [Project pages](#project-pages)).
 - **`/dashboard/team`:** the people on the About page, in order, the same way. **`/dashboard/team/$memberId`** writes their bio.
 - **`/dashboard/media`:** the media library (see [Media](#media)). Upload images, filter them by tag, and edit each one's alt text, caption and tags. Deleting an image lists the pages that use it first.
 
@@ -325,7 +325,7 @@ Thoughts, statements, projects, the team's bios, the site's pages and its menu l
 | Team       | `team_member`               | "Our Team" on `/about`                                                                  |
 | Pages      | `page`, `menu_item`         | `/`, `/about` and `/{slug}`, built from blocks, and the menu (see [Pages](#pages))      |
 
-**Drafts and publishing.** Each piece of rich text has a draft and a published copy (`draft_content` and `published_content`). Saving (⌘/Ctrl+S) only changes the draft; Publish copies it to the live page in the same write, and Unpublish takes the page down but keeps the draft. Public server functions only ever read the published copy, so a draft is never sent to a visitor. A post's date (`published_at`) is set the first time it's published; publishing changes later sets `revised_at`, and its page shows "Updated" from a different day on. A project without a published page is still listed on `/projects`, just without a link; its `/projects/$slug` is a 404. Someone on the team appears on `/about` once their bio is published.
+**Drafts and publishing.** Each piece of rich text has a draft and a published copy (`draft_content` and `published_content`); a project's page also has blocks, saved and published with it (see [Project pages](#project-pages)). Saving (⌘/Ctrl+S) only changes the draft; Publish copies it to the live page in the same write, and Unpublish takes the page down but keeps the draft. Public server functions only ever read the published copy, so a draft is never sent to a visitor. A post's date (`published_at`) is set the first time it's published; publishing changes later sets `revised_at`, and its page shows "Updated" from a different day on. A project without a published page is still listed on `/projects`, just without a link; its `/projects/$slug` is a 404. Someone on the team appears on `/about` once their bio is published.
 
 **Rich text** is stored as Lexical's JSON (see [`src/lib/rich-text.ts`](src/lib/rich-text.ts)). The editor ([`components/rich-text/`](src/components/rich-text)) is client-only and loaded only on the editor pages. Public pages render the JSON with [`RichTextRenderer`](src/components/rich-text/RichTextRenderer.tsx), which doesn't use Lexical. It renders only the node types it knows, shows unsafe links (anything but http(s), `mailto:` and paths on this site) as plain text, and opens other sites' links in a new tab. Page titles are h2s (the site name in the header is the h1), so documents use h3 and h4: `##` in the editor makes a heading and `###` a subheading, and the renderer folds any other level into those.
 
@@ -380,12 +380,23 @@ Links in blocks take a path on this site (`/about`, `/about#our-team`) or a full
 
 Stored blocks are checked against today's schemas when they're read (`readPageBlocks`), and a block that no longer fits one is left out instead of breaking the page. Saves are checked by the same schemas on the server.
 
+### Project pages
+
+A project's page (`/projects/$slug`) opens with its write-up, the rich text it has always had, and can have blocks below it, such as a Table of the project's data. Its editor (`/dashboard/projects/$projectId`) is the page editor with the write-up's editor above the blocks (`PageEditor`'s `write_up`), and the preview and the public page both render it with `PageBlocks`.
+
+- **Any block but Intro.** An Intro's place is opening a page, and the write-up does that here (`PROJECT_PAGE_BLOCK_TYPES` in [`src/lib/projects.ts`](src/lib/projects.ts)).
+- **Stored beside the write-up**, in `project_page`'s `draft_blocks` and `published_blocks` (a list of blocks, as in a page's content). Save draft and Publish write the write-up and the blocks together, and Unpublish takes both down. A page saved before blocks existed has none.
+- **Publishing needs text or a block**, so a page can be only blocks, e.g. a table.
+- **Its tables page through its own path.** `getDatasetTablePage` reads a project page's published blocks for `/projects/{slug}`.
+- **Its hidden h2 is the project's name**, as a page's is its title.
+- **Images in its Text blocks** count as used in the media library, like the write-up's.
+
 ### Tables from the data platform
 
 The **Table** block shows a dataset from [DQC's data platform](../data/README.md#the-api), such as TFP's bills, a page of rows at a time. In the editor, pick the dataset from the data platform's list, the columns to show (all of them by default, including any the dataset gains later), the rows per page (10, 25 or 50), and an optional heading.
 
 - **The site reads the data platform on the server**, with the key in `DATA_API_KEY`, through [`@dqc/data-contract`](../../packages/data-contract/README.md)'s client ([`data-api.server.ts`](src/server/data-api.server.ts)). The key never reaches the browser.
-- **The first page renders with the page.** Previous and Next load the others through `getDatasetTablePage` ([`dataset-tables.functions.ts`](src/server/functions/dataset-tables.functions.ts)), which only serves the tables of published pages, so visitors can't use the site's key to read anything else. The editor's preview uses `previewDatasetTable`, which needs a session.
+- **The first page renders with the page.** Previous and Next load the others through `getDatasetTablePage` ([`dataset-tables.functions.ts`](src/server/functions/dataset-tables.functions.ts)), which only serves the tables of published pages and project pages, so visitors can't use the site's key to read anything else. The editor's preview uses `previewDatasetTable`, which needs a session.
 - **Answers are kept for a minute**, in the server's memory: the dataset list, and each page of rows. A busy page costs the data platform about one request a minute for each table page it shows. A failure is kept for 10 seconds, so an outage doesn't make every page wait for the 4-second timeout. The site's key can make 600 requests a minute; something paging through every table faster than that would make tables fail until the minute is up.
 - **If the data platform can't answer** (it's down, the site isn't set up, or the key was revoked), the page still renders, and each table says it couldn't load, with a Try again button. The editor's fields and preview say why.
 - **Cells:** dates read as "Mar 4, 2024", lists are joined with commas, web links open in a new tab, and missing values are a dash. Each row's first column is its row header, for screen readers. The dataset's last update shows under the table, in the reader's time zone.

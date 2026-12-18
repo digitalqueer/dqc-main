@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 import { MEDIA_STATUSES } from "../../lib/media";
-import type { PageContent } from "../../lib/pages";
+import type { PageBlock, PageContent } from "../../lib/pages";
 import { POST_KINDS } from "../../lib/posts";
 import type { RichTextDocument } from "../../lib/rich-text";
 
@@ -126,16 +126,21 @@ export type Project = typeof project.$inferSelect;
 export type NewProject = typeof project.$inferInsert;
 
 /**
- * A project's page (/projects/{id}), written in the admin editor. As with
- * posts, the draft is saved separately and goes live on "Publish".
+ * A project's page (/projects/{id}), written in the admin editor: a write-up
+ * (`*_content`), then blocks, as on the site's pages (`*_blocks`). As with
+ * posts, the draft is saved separately and goes live on "Publish"; the
+ * write-up and the blocks are saved and published together. A page saved
+ * before it had blocks has null for them, which reads as none.
  */
 export const projectPage = pgTable("project_page", {
   projectId: text("project_id")
     .primaryKey()
     .references(() => project.id, { onDelete: "cascade", onUpdate: "cascade" }),
   draftContent: jsonb("draft_content").$type<RichTextDocument>(),
+  draftBlocks: jsonb("draft_blocks").$type<PageBlock[]>(),
   draftUpdatedAt: timestamp("draft_updated_at"),
   publishedContent: jsonb("published_content").$type<RichTextDocument>(),
+  publishedBlocks: jsonb("published_blocks").$type<PageBlock[]>(),
   publishedAt: timestamp("published_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")

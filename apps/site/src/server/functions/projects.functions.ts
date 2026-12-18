@@ -2,6 +2,7 @@ import { ensure_auth_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
+import { readBlocks } from "@/lib/pages";
 import {
   projectIdSchema,
   projectInputSchema,
@@ -11,9 +12,32 @@ import {
   projectSlugSchema,
 } from "@/lib/projects";
 import { hasRichTextContent, toPublishStatus } from "@/lib/rich-text";
-import { resolveRichTextMedia } from "@/server/media/rich-text-media.server";
+import type { ProjectPage } from "@/server/database/schema.server";
 import { media_middleware } from "@/server/middleware/media.middleware";
 import { projects_middleware } from "@/server/middleware/projects.middleware";
+import { team_middleware } from "@/server/middleware/team.middleware";
+import { loadPageData } from "@/server/page-data.server";
+
+/**
+ * A project page's publish status. Its write-up and blocks are saved and
+ * published together, so they're compared together; a page saved before it
+ * had blocks has none.
+ */
+function toProjectPageStatus(page: ProjectPage | null) {
+  return toPublishStatus(
+    page && {
+      ...page,
+      draftContent: page.draftContent && [
+        page.draftContent,
+        page.draftBlocks ?? [],
+      ],
+      publishedContent: page.publishedContent && [
+        page.publishedContent,
+        page.publishedBlocks ?? [],
+      ],
+    },
+  );
+}
 
 // <-- Public -->
 
@@ -31,12 +55,12 @@ export const listActiveProjects = createServerFn({ method: "GET" })
   );
 
 /**
- * /projects/{slug}: the project, its published page, and the page's images.
- * A project without a published page has no page to show (the Projects list
- * doesn't link to it).
+ * /projects/{slug}: the project, its published page (the write-up and its
+ * blocks), and what they show (images, tables, ...). A project without a
+ * published page has no page to show (the Projects list doesn't link to it).
  */
 export const getPublishedProjectPage = createServerFn({ method: "GET" })
-  .middleware([projects_middleware, media_middleware])
+  .middleware([projects_middleware, team_middleware, media_middleware])
   .validator(projectSlugSchema)
   .handler(async ({ context, data }) => {
     const [project, page] = await Promise.all([
@@ -46,11 +70,15 @@ export const getPublishedProjectPage = createServerFn({ method: "GET" })
     if (!project || !page?.publishedContent || !page.publishedAt) {
       throw notFound();
     }
+    const blocks = readBlocks(page.publishedBlocks);
     return {
       project,
       content: page.publishedContent,
+      blocks,
       publishedAt: page.publishedAt,
-      media: await resolveRichTextMedia(context.media, [page.publishedContent]),
+      data: await loadPageData(context, blocks, {
+        documents: [page.publishedContent],
+      }),
     };
   });
 
@@ -99,9 +127,17 @@ export const reorderProjects = createServerFn({ method: "POST" })
     return { success: true as const };
   });
 
-/** Editor: the project, its page's saved draft, and publish status. */
+/**
+ * Editor: the project, its page's saved draft (the write-up and its blocks),
+ * publish status, and the data the preview needs for any block.
+ */
 export const getProjectPageEditor = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([
+    ensure_auth_middleware,
+    projects_middleware,
+    team_middleware,
+    media_middleware,
+  ])
   .validator(projectIdSchema)
   .handler(async ({ context, data }) => {
     const [project, page] = await Promise.all([
@@ -109,10 +145,15 @@ export const getProjectPageEditor = createServerFn({ method: "GET" })
       context.projects.getProjectPage(data.id),
     ]);
     if (!project) throw notFound();
+    const blocks = readBlocks(page?.draftBlocks);
     return {
       project,
       content: page?.draftContent ?? null,
-      status: toPublishStatus(page),
+      blocks,
+      status: toProjectPageStatus(page),
+      preview_data: await loadPageData(context, blocks, {
+        for_any_block: true,
+      }),
     };
   });
 
@@ -124,24 +165,26 @@ export const saveProjectPageDraft = createServerFn({ method: "POST" })
     const page = await context.projects.saveProjectPageDraft(
       data.id,
       data.content,
+      data.blocks,
     );
-    return toPublishStatus(page);
+    return toProjectPageStatus(page);
   });
 
 export const publishProjectPage = createServerFn({ method: "POST" })
   .middleware([ensure_auth_middleware, projects_middleware])
   .validator(projectPageContentSchema)
   .handler(async ({ context, data }) => {
-    if (!hasRichTextContent(data.content)) {
+    if (!hasRichTextContent(data.content) && data.blocks.length === 0) {
       setResponseStatus(400);
-      throw new Error("Write something before publishing.");
+      throw new Error("Write something or add a block before publishing.");
     }
     if (!(await context.projects.getProject(data.id))) throw notFound();
     const page = await context.projects.publishProjectPage(
       data.id,
       data.content,
+      data.blocks,
     );
-    return toPublishStatus(page);
+    return toProjectPageStatus(page);
   });
 
 export const unpublishProjectPage = createServerFn({ method: "POST" })
@@ -150,5 +193,5 @@ export const unpublishProjectPage = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const page = await context.projects.unpublishProjectPage(data.id);
     if (!page) throw notFound();
-    return toPublishStatus(page);
+    return toProjectPageStatus(page);
   });

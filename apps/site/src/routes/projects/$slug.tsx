@@ -1,7 +1,8 @@
 import Main from "@dqc/ui/Main";
 import Prose from "@dqc/ui/Prose";
 import { createFileRoute } from "@tanstack/react-router";
-import { RichTextRenderer } from "@/components/rich-text/RichTextRenderer";
+import { PageBlocks } from "@/components/page-builder/PageBlocks";
+import { projectPathForSlug } from "@/lib/projects";
 import { pageMeta } from "@/lib/share";
 import { getPublishedProjectPage } from "@/server/functions/projects.functions";
 
@@ -27,16 +28,18 @@ function Breadcrumb(): string {
 }
 
 function RouteComponent() {
-  const { content, media } = Route.useLoaderData();
+  const { project, content, blocks, data } = Route.useLoaderData();
 
+  // The write-up, then its blocks, as the editor's preview shows them.
   return (
     <Main>
       <Prose>
-        {/* Wrapped, so prose's no-margin-on-the-first-child rule needs repeating. */}
-        <RichTextRenderer
-          document={content}
-          media={media}
-          className="rich-text [&>:first-child]:mt-0"
+        <PageBlocks
+          title={project.name}
+          write_up={content}
+          blocks={blocks}
+          data={data}
+          path={projectPathForSlug(project.id)}
         />
       </Prose>
     </Main>

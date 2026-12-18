@@ -1,18 +1,21 @@
 // The admin editor for a page built from blocks: add, reorder, edit and
 // remove blocks, preview the draft as the public will see it, and save or
 // publish it. Like PublishingEditor, the draft is saved separately from
-// what's published.
+// what's published. A project's page also has a write-up, written above the
+// blocks and saved and published with them.
 
 import { useConfirm } from "@dqc/ui/AlertDialog";
 import Dropdown from "@dqc/ui/Dropdown";
 import Prose from "@dqc/ui/Prose";
 import { SortableList } from "@dqc/ui/SortableList";
 import { useToast } from "@dqc/ui/Toast";
+import { ClientOnly } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -23,6 +26,8 @@ import {
   useCreateMediaViewStore,
   useRichTextMediaMapFor,
 } from "@/components/rich-text/mediaViewStore";
+import { RichTextEditor } from "@/components/rich-text/RichTextEditor";
+import { RichTextShortcuts } from "@/components/rich-text/RichTextShortcuts";
 import {
   useSaveShortcut,
   useUnsavedChangesGuard,
@@ -40,7 +45,13 @@ import {
   pageBlockSummary,
   pageContentSchema,
 } from "@/lib/pages";
-import type { PublishStatus } from "@/lib/rich-text";
+import {
+  EMPTY_RICH_TEXT_DOCUMENT,
+  hasRichTextContent,
+  isWithinRichTextLimit,
+  type PublishStatus,
+  type RichTextDocument,
+} from "@/lib/rich-text";
 import { ActionsFields } from "./fields/ActionsFields";
 import { DatasetTableFields } from "./fields/DatasetTableFields";
 import { DefinitionFields } from "./fields/DefinitionFields";
@@ -78,20 +89,39 @@ function BlockFields(props: BlockFieldsProps<PageBlock>) {
 const replace_block = (blocks: PageBlock[], block: PageBlock) =>
   blocks.map((current) => (current.id === block.id ? block : current));
 
+/** What the editor saves: its blocks, and its write-up if it has one. */
+export interface PageDraft {
+  content: PageContent;
+  /** Null for a page that's only blocks. */
+  write_up: RichTextDocument | null;
+}
+
+interface WriteUpOptions {
+  /** The saved draft's write-up; read once, on mount. */
+  initial_content: RichTextDocument | null;
+  /** Accessible name for the writing area. */
+  label: string;
+  placeholder: string;
+}
+
 interface PageEditorProps {
   /** The page's title, for the heading and the preview. */
   title: string;
   /** Shown under the status line, e.g. the page's path. */
   details?: ReactNode;
+  /** Text written above the blocks, which opens the page: a project's write-up. */
+  write_up?: WriteUpOptions;
   /** The saved draft's blocks; read once, on mount. */
   initial_blocks: PageBlock[];
+  /** The kinds of block "Add block" offers; every kind by default. */
+  block_types?: readonly PageBlockType[];
   /** Controlled: update it with each status `on_status_change` reports. */
   status: PublishStatus;
   on_status_change: (status: PublishStatus) => void;
   /** What the preview's blocks need (the team, the bios' images, the datasets). */
   preview_data: PageData;
-  save_draft: (content: PageContent) => Promise<PublishStatus>;
-  publish: (content: PageContent) => Promise<PublishStatus>;
+  save_draft: (draft: PageDraft) => Promise<PublishStatus>;
+  publish: (draft: PageDraft) => Promise<PublishStatus>;
   /** Omit for a page that can't be taken down (one with its own route). */
   unpublish?: () => Promise<PublishStatus>;
   /** Asked before unpublishing. */
@@ -103,7 +133,9 @@ interface PageEditorProps {
 export function PageEditor({
   title,
   details,
+  write_up: write_up_options,
   initial_blocks,
+  block_types = PAGE_BLOCK_TYPES,
   status,
   on_status_change,
   preview_data,
@@ -119,6 +151,16 @@ export function PageEditor({
   // What's saved, to tell whether there are changes. A text block's first
   // report replaces its entry here too (see on_normalize).
   const [saved, set_saved] = useState(initial_blocks);
+  // The write-up, and what's saved of it, likewise; null without one.
+  const [write_up, set_write_up] = useState(() =>
+    write_up_options
+      ? (write_up_options.initial_content ?? EMPTY_RICH_TEXT_DOCUMENT)
+      : null,
+  );
+  const [saved_write_up, set_saved_write_up] = useState(write_up);
+  const has_write_up_reported = useRef(false);
+  const write_up_heading = useId();
+  const blocks_heading = useId();
   const [open_ids, set_open_ids] = useState<ReadonlySet<string>>(new Set());
   const [reveal_errors, set_reveal_errors] = useState(0);
   const [is_previewing, set_is_previewing] = useState(false);
@@ -135,8 +177,11 @@ export function PageEditor({
   });
 
   const is_dirty = useMemo(
-    () => JSON.stringify(blocks) !== JSON.stringify(saved),
-    [blocks, saved],
+    () =>
+      JSON.stringify(blocks) !== JSON.stringify(saved) ||
+      (write_up !== saved_write_up &&
+        JSON.stringify(write_up) !== JSON.stringify(saved_write_up)),
+    [blocks, saved, write_up, saved_write_up],
   );
 
   const on_change = useCallback((block: PageBlock) => {
@@ -145,6 +190,14 @@ export function PageEditor({
   const on_normalize = useCallback((block: PageBlock) => {
     set_blocks((current) => replace_block(current, block));
     set_saved((current) => replace_block(current, block));
+  }, []);
+  // Stable, as the editor needs. Its first report is the loaded write-up in
+  // its own JSON, which isn't an edit, so it's what's saved too.
+  const on_write_up_change = useCallback((document: RichTextDocument) => {
+    set_write_up(document);
+    if (has_write_up_reported.current) return;
+    has_write_up_reported.current = true;
+    set_saved_write_up(document);
   }, []);
 
   const set_open = (id: string, is_open: boolean) =>
@@ -188,10 +241,24 @@ export function PageEditor({
   const write = async (action: "save" | "publish") => {
     if (publishing.pending) return;
     if (action === "save" && !is_dirty) return;
-    if (action === "publish" && blocks.length === 0) {
+    if (
+      action === "publish" &&
+      blocks.length === 0 &&
+      !hasRichTextContent(write_up)
+    ) {
       toast.danger({
         title: "Nothing to publish yet",
-        description: "Add a block first.",
+        description: write_up
+          ? "Write something or add a block first."
+          : "Add a block first.",
+      });
+      return;
+    }
+    if (write_up && !isWithinRichTextLimit(JSON.stringify(write_up))) {
+      toast.danger({
+        title: "The write-up is too large to save",
+        description:
+          "Trim it down (long code blocks add up quickly) and try again.",
       });
       return;
     }
@@ -217,7 +284,10 @@ export function PageEditor({
       });
       return;
     }
-    if (await publishing.write(action, parsed.data)) set_saved(blocks);
+    if (await publishing.write(action, { content: parsed.data, write_up })) {
+      set_saved(blocks);
+      set_saved_write_up(write_up);
+    }
   };
 
   useSaveShortcut(() => void write("save"));
@@ -228,11 +298,14 @@ export function PageEditor({
   const preview_documents = useMemo(
     () =>
       is_previewing
-        ? blocks.flatMap((block) =>
-            block.type === "rich_text" ? [block.content] : [],
-          )
+        ? [
+            ...(write_up ? [write_up] : []),
+            ...blocks.flatMap((block) =>
+              block.type === "rich_text" ? [block.content] : [],
+            ),
+          ]
         : [],
-    [is_previewing, blocks],
+    [is_previewing, write_up, blocks],
   );
   const draft_media = useRichTextMediaMapFor(media_store, preview_documents);
   const preview = useMemo(
@@ -259,11 +332,50 @@ export function PageEditor({
         actions={extra_actions}
       />
       {/* Hidden, not unmounted, while previewing so undo history survives. */}
+      {write_up_options && (
+        <section
+          aria-labelledby={write_up_heading}
+          hidden={is_previewing}
+          className="flex flex-col gap-2"
+        >
+          <h3 id={write_up_heading} className="text-lg font-bold">
+            Write-up
+          </h3>
+          <ClientOnly
+            fallback={
+              <div
+                aria-hidden
+                className="min-h-[27rem] animate-pulse border border-neutral-700"
+              />
+            }
+          >
+            <RichTextEditor
+              initial_content={write_up_options.initial_content}
+              on_change={on_write_up_change}
+              label={write_up_options.label}
+              placeholder={write_up_options.placeholder}
+              media_store={media_store}
+            />
+          </ClientOnly>
+          <RichTextShortcuts />
+        </section>
+      )}
       <section
-        aria-label="Blocks"
+        aria-label={write_up_options ? undefined : "Blocks"}
+        aria-labelledby={write_up_options ? blocks_heading : undefined}
         hidden={is_previewing}
         className="flex flex-col gap-4"
       >
+        {write_up_options && (
+          <div>
+            <h3 id={blocks_heading} className="text-lg font-bold">
+              Blocks
+            </h3>
+            <p className="text-sm text-neutral-300">
+              Shown below the write-up, e.g. a table from the data platform.
+            </p>
+          </div>
+        )}
         <SortableList
           items={blocks}
           item_label={(block) => {
@@ -293,7 +405,9 @@ export function PageEditor({
         />
         {blocks.length === 0 && (
           <p className="text-neutral-300 italic">
-            No blocks yet. Add one to start building the page.
+            {write_up_options
+              ? "No blocks yet."
+              : "No blocks yet. Add one to start building the page."}
           </p>
         )}
         <div>
@@ -303,7 +417,7 @@ export function PageEditor({
               Add block
             </Dropdown.Trigger>
             <Dropdown.Content className="gap-1!">
-              {PAGE_BLOCK_TYPES.map((type) => (
+              {block_types.map((type) => (
                 <Dropdown.Item
                   key={type}
                   as="button"
@@ -331,7 +445,12 @@ export function PageEditor({
           className="border border-dashed border-neutral-700 p-4"
         >
           <Prose>
-            <PageBlocks title={title} blocks={blocks} data={preview} />
+            <PageBlocks
+              title={title}
+              write_up={write_up ?? undefined}
+              blocks={blocks}
+              data={preview}
+            />
           </Prose>
         </section>
       )}
