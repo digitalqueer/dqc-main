@@ -1,6 +1,8 @@
 // Server-only: the resources bucket, which holds the CSV files uploaded for
-// import. The bucket can stay private: browsers upload with short-lived
-// presigned URLs, and the server reads the files with its own credentials.
+// import and the newsletter archive's pages and images. The bucket can stay
+// private: browsers upload CSV files with short-lived presigned URLs, the
+// server writes the archive's files itself, and it reads them all with its
+// own credentials (the archive's public pages are served through the app).
 // The site's media storage works the same way (apps/site's
 // server/media/storage.server.ts).
 
@@ -135,6 +137,37 @@ export class ResourceStorage {
       if (isNotFound(error)) return null;
       throw error;
     }
+  }
+
+  /** The whole object and its type, or null if it isn't there. */
+  async get(key: string) {
+    try {
+      const result = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return {
+        bytes: result.Body
+          ? await result.Body.transformToByteArray()
+          : new Uint8Array(),
+        contentType: result.ContentType ?? "",
+      };
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
+    }
+  }
+
+  /** Writes the object, replacing any at `key`. */
+  async put(key: string, body: Uint8Array, content_type: string) {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: content_type,
+        ContentLength: body.byteLength,
+      }),
+    );
   }
 
   /** Deletes the object. Deleting one that isn't there isn't an error. */

@@ -29,6 +29,7 @@
     "dotenv": "catalog:",
     "drizzle-orm": "catalog:",
     "lucide-react": "catalog:",
+    "parse5": "^8.1.1",
     "pg": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

@@ -18,11 +18,17 @@ import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardImportsRouteRouteImport } from './routes/_authenticated/dashboard/imports/route'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard/jobs'
 import { Route as AuthenticatedDashboardKeysRouteImport } from './routes/_authenticated/dashboard/keys'
+import { Route as AuthenticatedDashboardNewslettersRouteRouteImport } from './routes/_authenticated/dashboard/newsletters/route'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as TfpNewslettersIndexRouteImport } from './routes/tfp/newsletters/index'
+import { Route as TfpNewslettersSlugRouteImport } from './routes/tfp/newsletters/$slug'
 import { Route as AuthenticatedDashboardImportsIndexRouteImport } from './routes/_authenticated/dashboard/imports/index'
 import { Route as AuthenticatedDashboardImportsFileIdRouteImport } from './routes/_authenticated/dashboard/imports/$fileId'
+import { Route as AuthenticatedDashboardNewslettersIndexRouteImport } from './routes/_authenticated/dashboard/newsletters/index'
+import { Route as AuthenticatedDashboardNewslettersCopyIdRouteImport } from './routes/_authenticated/dashboard/newsletters/$copyId'
 import { Route as ApiV1DatasetsIndexRouteImport } from './routes/api/v1/datasets/index'
+import { Route as TfpNewslettersAssetsAssetIdRouteImport } from './routes/tfp/newsletters/assets/$assetId'
 import { Route as ApiV1DatasetsDatasetIdIndexRouteImport } from './routes/api/v1/datasets/$datasetId/index'
 import { Route as ApiV1DatasetsDatasetIdRowsRouteImport } from './routes/api/v1/datasets/$datasetId/rows'
 
@@ -75,6 +81,12 @@ const AuthenticatedDashboardKeysRoute =
     path: '/keys',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
+const AuthenticatedDashboardNewslettersRouteRoute =
+  AuthenticatedDashboardNewslettersRouteRouteImport.update({
+    id: '/newsletters',
+    path: '/newsletters',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -83,6 +95,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
   path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TfpNewslettersIndexRoute = TfpNewslettersIndexRouteImport.update({
+  id: '/tfp/newsletters/',
+  path: '/tfp/newsletters/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TfpNewslettersSlugRoute = TfpNewslettersSlugRouteImport.update({
+  id: '/tfp/newsletters/$slug',
+  path: '/tfp/newsletters/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardImportsIndexRoute =
@@ -97,11 +119,29 @@ const AuthenticatedDashboardImportsFileIdRoute =
     path: '/$fileId',
     getParentRoute: () => AuthenticatedDashboardImportsRouteRoute,
   } as any)
+const AuthenticatedDashboardNewslettersIndexRoute =
+  AuthenticatedDashboardNewslettersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedDashboardNewslettersRouteRoute,
+  } as any)
+const AuthenticatedDashboardNewslettersCopyIdRoute =
+  AuthenticatedDashboardNewslettersCopyIdRouteImport.update({
+    id: '/$copyId',
+    path: '/$copyId',
+    getParentRoute: () => AuthenticatedDashboardNewslettersRouteRoute,
+  } as any)
 const ApiV1DatasetsIndexRoute = ApiV1DatasetsIndexRouteImport.update({
   id: '/api/v1/datasets/',
   path: '/api/v1/datasets/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TfpNewslettersAssetsAssetIdRoute =
+  TfpNewslettersAssetsAssetIdRouteImport.update({
+    id: '/tfp/newsletters/assets/$assetId',
+    path: '/tfp/newsletters/assets/$assetId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetsDatasetIdIndexRoute =
   ApiV1DatasetsDatasetIdIndexRouteImport.update({
     id: '/api/v1/datasets/$datasetId/',
@@ -121,13 +161,19 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dashboard/imports': typeof AuthenticatedDashboardImportsRouteRouteWithChildren
+  '/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/tfp/newsletters/': typeof TfpNewslettersIndexRoute
   '/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
+  '/dashboard/newsletters/$copyId': typeof AuthenticatedDashboardNewslettersCopyIdRoute
+  '/tfp/newsletters/assets/$assetId': typeof TfpNewslettersAssetsAssetIdRoute
   '/dashboard/imports/': typeof AuthenticatedDashboardImportsIndexRoute
+  '/dashboard/newsletters/': typeof AuthenticatedDashboardNewslettersIndexRoute
   '/api/v1/datasets/': typeof ApiV1DatasetsIndexRoute
   '/api/v1/datasets/$datasetId/rows': typeof ApiV1DatasetsDatasetIdRowsRoute
   '/api/v1/datasets/$datasetId/': typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -140,9 +186,14 @@ export interface FileRoutesByTo {
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/tfp/newsletters': typeof TfpNewslettersIndexRoute
   '/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
+  '/dashboard/newsletters/$copyId': typeof AuthenticatedDashboardNewslettersCopyIdRoute
+  '/tfp/newsletters/assets/$assetId': typeof TfpNewslettersAssetsAssetIdRoute
   '/dashboard/imports': typeof AuthenticatedDashboardImportsIndexRoute
+  '/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersIndexRoute
   '/api/v1/datasets': typeof ApiV1DatasetsIndexRoute
   '/api/v1/datasets/$datasetId/rows': typeof ApiV1DatasetsDatasetIdRowsRoute
   '/api/v1/datasets/$datasetId': typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -155,13 +206,19 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/_authenticated/dashboard/imports': typeof AuthenticatedDashboardImportsRouteRouteWithChildren
+  '/_authenticated/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/tfp/newsletters/': typeof TfpNewslettersIndexRoute
   '/_authenticated/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
+  '/_authenticated/dashboard/newsletters/$copyId': typeof AuthenticatedDashboardNewslettersCopyIdRoute
+  '/tfp/newsletters/assets/$assetId': typeof TfpNewslettersAssetsAssetIdRoute
   '/_authenticated/dashboard/imports/': typeof AuthenticatedDashboardImportsIndexRoute
+  '/_authenticated/dashboard/newsletters/': typeof AuthenticatedDashboardNewslettersIndexRoute
   '/api/v1/datasets/': typeof ApiV1DatasetsIndexRoute
   '/api/v1/datasets/$datasetId/rows': typeof ApiV1DatasetsDatasetIdRowsRoute
   '/api/v1/datasets/$datasetId/': typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -174,13 +231,19 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/health'
     | '/dashboard/imports'
+    | '/dashboard/newsletters'
     | '/dashboard/jobs'
     | '/dashboard/keys'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/tfp/newsletters/$slug'
     | '/dashboard/'
+    | '/tfp/newsletters/'
     | '/dashboard/imports/$fileId'
+    | '/dashboard/newsletters/$copyId'
+    | '/tfp/newsletters/assets/$assetId'
     | '/dashboard/imports/'
+    | '/dashboard/newsletters/'
     | '/api/v1/datasets/'
     | '/api/v1/datasets/$datasetId/rows'
     | '/api/v1/datasets/$datasetId/'
@@ -193,9 +256,14 @@ export interface FileRouteTypes {
     | '/dashboard/keys'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/tfp/newsletters/$slug'
     | '/dashboard'
+    | '/tfp/newsletters'
     | '/dashboard/imports/$fileId'
+    | '/dashboard/newsletters/$copyId'
+    | '/tfp/newsletters/assets/$assetId'
     | '/dashboard/imports'
+    | '/dashboard/newsletters'
     | '/api/v1/datasets'
     | '/api/v1/datasets/$datasetId/rows'
     | '/api/v1/datasets/$datasetId'
@@ -207,13 +275,19 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/api/health'
     | '/_authenticated/dashboard/imports'
+    | '/_authenticated/dashboard/newsletters'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/keys'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/tfp/newsletters/$slug'
     | '/_authenticated/dashboard/'
+    | '/tfp/newsletters/'
     | '/_authenticated/dashboard/imports/$fileId'
+    | '/_authenticated/dashboard/newsletters/$copyId'
+    | '/tfp/newsletters/assets/$assetId'
     | '/_authenticated/dashboard/imports/'
+    | '/_authenticated/dashboard/newsletters/'
     | '/api/v1/datasets/'
     | '/api/v1/datasets/$datasetId/rows'
     | '/api/v1/datasets/$datasetId/'
@@ -226,6 +300,9 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  TfpNewslettersSlugRoute: typeof TfpNewslettersSlugRoute
+  TfpNewslettersIndexRoute: typeof TfpNewslettersIndexRoute
+  TfpNewslettersAssetsAssetIdRoute: typeof TfpNewslettersAssetsAssetIdRoute
   ApiV1DatasetsIndexRoute: typeof ApiV1DatasetsIndexRoute
   ApiV1DatasetsDatasetIdRowsRoute: typeof ApiV1DatasetsDatasetIdRowsRoute
   ApiV1DatasetsDatasetIdIndexRoute: typeof ApiV1DatasetsDatasetIdIndexRoute
@@ -296,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardKeysRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
+    '/_authenticated/dashboard/newsletters': {
+      id: '/_authenticated/dashboard/newsletters'
+      path: '/newsletters'
+      fullPath: '/dashboard/newsletters'
+      preLoaderRoute: typeof AuthenticatedDashboardNewslettersRouteRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -308,6 +392,20 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$'
       fullPath: '/api/v1/$'
       preLoaderRoute: typeof ApiV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tfp/newsletters/': {
+      id: '/tfp/newsletters/'
+      path: '/tfp/newsletters'
+      fullPath: '/tfp/newsletters/'
+      preLoaderRoute: typeof TfpNewslettersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tfp/newsletters/$slug': {
+      id: '/tfp/newsletters/$slug'
+      path: '/tfp/newsletters/$slug'
+      fullPath: '/tfp/newsletters/$slug'
+      preLoaderRoute: typeof TfpNewslettersSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard/imports/': {
@@ -324,11 +422,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardImportsFileIdRouteImport
       parentRoute: typeof AuthenticatedDashboardImportsRouteRoute
     }
+    '/_authenticated/dashboard/newsletters/': {
+      id: '/_authenticated/dashboard/newsletters/'
+      path: '/'
+      fullPath: '/dashboard/newsletters/'
+      preLoaderRoute: typeof AuthenticatedDashboardNewslettersIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardNewslettersRouteRoute
+    }
+    '/_authenticated/dashboard/newsletters/$copyId': {
+      id: '/_authenticated/dashboard/newsletters/$copyId'
+      path: '/$copyId'
+      fullPath: '/dashboard/newsletters/$copyId'
+      preLoaderRoute: typeof AuthenticatedDashboardNewslettersCopyIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardNewslettersRouteRoute
+    }
     '/api/v1/datasets/': {
       id: '/api/v1/datasets/'
       path: '/api/v1/datasets'
       fullPath: '/api/v1/datasets/'
       preLoaderRoute: typeof ApiV1DatasetsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tfp/newsletters/assets/$assetId': {
+      id: '/tfp/newsletters/assets/$assetId'
+      path: '/tfp/newsletters/assets/$assetId'
+      fullPath: '/tfp/newsletters/assets/$assetId'
+      preLoaderRoute: typeof TfpNewslettersAssetsAssetIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/datasets/$datasetId/': {
@@ -366,8 +485,27 @@ const AuthenticatedDashboardImportsRouteRouteWithChildren =
     AuthenticatedDashboardImportsRouteRouteChildren,
   )
 
+interface AuthenticatedDashboardNewslettersRouteRouteChildren {
+  AuthenticatedDashboardNewslettersCopyIdRoute: typeof AuthenticatedDashboardNewslettersCopyIdRoute
+  AuthenticatedDashboardNewslettersIndexRoute: typeof AuthenticatedDashboardNewslettersIndexRoute
+}
+
+const AuthenticatedDashboardNewslettersRouteRouteChildren: AuthenticatedDashboardNewslettersRouteRouteChildren =
+  {
+    AuthenticatedDashboardNewslettersCopyIdRoute:
+      AuthenticatedDashboardNewslettersCopyIdRoute,
+    AuthenticatedDashboardNewslettersIndexRoute:
+      AuthenticatedDashboardNewslettersIndexRoute,
+  }
+
+const AuthenticatedDashboardNewslettersRouteRouteWithChildren =
+  AuthenticatedDashboardNewslettersRouteRoute._addFileChildren(
+    AuthenticatedDashboardNewslettersRouteRouteChildren,
+  )
+
 interface AuthenticatedDashboardRouteRouteChildren {
   AuthenticatedDashboardImportsRouteRoute: typeof AuthenticatedDashboardImportsRouteRouteWithChildren
+  AuthenticatedDashboardNewslettersRouteRoute: typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardKeysRoute: typeof AuthenticatedDashboardKeysRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
@@ -377,6 +515,8 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
   {
     AuthenticatedDashboardImportsRouteRoute:
       AuthenticatedDashboardImportsRouteRouteWithChildren,
+    AuthenticatedDashboardNewslettersRouteRoute:
+      AuthenticatedDashboardNewslettersRouteRouteWithChildren,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardKeysRoute: AuthenticatedDashboardKeysRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
@@ -407,6 +547,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  TfpNewslettersSlugRoute: TfpNewslettersSlugRoute,
+  TfpNewslettersIndexRoute: TfpNewslettersIndexRoute,
+  TfpNewslettersAssetsAssetIdRoute: TfpNewslettersAssetsAssetIdRoute,
   ApiV1DatasetsIndexRoute: ApiV1DatasetsIndexRoute,
   ApiV1DatasetsDatasetIdRowsRoute: ApiV1DatasetsDatasetIdRowsRoute,
   ApiV1DatasetsDatasetIdIndexRoute: ApiV1DatasetsDatasetIdIndexRoute,

@@ -1,4 +1,13 @@
-import { asc, count, desc, inArray, max, min } from "drizzle-orm";
+import {
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  max,
+  min,
+} from "drizzle-orm";
 import type { AppDatabase } from "../database/index.server";
 import {
   type NewTfpBill,
@@ -8,6 +17,7 @@ import {
   tfpBillLegislator,
   tfpLegislator,
   tfpNewsletter,
+  tfpNewsletterCopy,
   tfpVote,
 } from "../database/schema.server";
 import {
@@ -151,11 +161,18 @@ export class TfpArchiveRepository {
     return this.db.$count(tfpNewsletter);
   }
 
-  /** Newest first. */
+  /** Newest first, each with the address of its archived copy, if any. */
   public listNewsletters({ limit, offset }: RowPage) {
     return this.db
-      .select()
+      .select({
+        ...getTableColumns(tfpNewsletter),
+        copySlug: tfpNewsletterCopy.slug,
+      })
       .from(tfpNewsletter)
+      .leftJoin(
+        tfpNewsletterCopy,
+        eq(tfpNewsletterCopy.newsletterUrl, tfpNewsletter.url),
+      )
       .orderBy(desc(tfpNewsletter.sentOn), asc(tfpNewsletter.url))
       .limit(limit)
       .offset(offset);

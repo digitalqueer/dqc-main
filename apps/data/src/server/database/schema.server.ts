@@ -320,3 +320,83 @@ export const tfpNewsletter = tfp.table(
   (table) => [index("tfp_newsletter_sent_on_idx").on(table.sentOn)],
 );
 export type TfpNewsletter = typeof tfpNewsletter.$inferSelect;
+
+// <-- The newsletter archive (see server/newsletters) -->
+/**
+ * A copy of one of TFP's newsletters, as Mailchimp archived it, cleaned and
+ * kept in the resources bucket at `storageKey`. Anyone can read it at
+ * /tfp/newsletters/{slug}. Uploading the page again replaces it (they're
+ * matched by Mailchimp's campaign id) and keeps what was changed here.
+ */
+export const tfpNewsletterCopy = tfp.table(
+  "newsletter_copy",
+  {
+    id: uuid("id").primaryKey(),
+    /** The end of its address, e.g. "2025-09-19". */
+    slug: text("slug").notNull().unique(),
+    /** Mailchimp's id for the campaign, from the page, e.g. "932e9173be". */
+    campaignId: text("campaign_id").notNull().unique(),
+    /** The newsletter record it's a copy of, if any. */
+    newsletterUrl: text("newsletter_url")
+      .unique()
+      .references(() => tfpNewsletter.url, {
+        onDelete: "set null",
+        onUpdate: "cascade",
+      }),
+    title: text("title").notNull(),
+    sentOn: date("sent_on").notNull(),
+    /** Its own link on Mailchimp, e.g. https://mailchi.mp/…, from the page. */
+    mailchimpUrl: text("mailchimp_url"),
+    /** The name of the file it came from, e.g. "2025-09-19.html". */
+    fileName: text("file_name").notNull(),
+    /** The cleaned page in the bucket. Each version gets a new key. */
+    storageKey: text("storage_key").notNull().unique(),
+    /** Of the cleaned page, to tell an upload that changes nothing. */
+    sha256: text("sha256").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    /** Images the page pointed to that weren't uploaded with it. */
+    missingImages: text("missing_images").array().notNull().default([]),
+    uploadedBy: text("uploaded_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("tfp_newsletter_copy_sent_on_idx").on(table.sentOn)],
+);
+export type TfpNewsletterCopy = typeof tfpNewsletterCopy.$inferSelect;
+export type NewTfpNewsletterCopy = typeof tfpNewsletterCopy.$inferInsert;
+
+/**
+ * An image the archived newsletters show, kept in the bucket at `storageKey`
+ * and stored once however many use it: its id comes from its contents.
+ */
+export const tfpNewsletterAsset = tfp.table("newsletter_asset", {
+  /** The first 32 hex digits of its SHA-256. */
+  id: text("id").primaryKey(),
+  contentType: text("content_type").notNull(),
+  byteSize: integer("byte_size").notNull(),
+  storageKey: text("storage_key").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+export type TfpNewsletterAsset = typeof tfpNewsletterAsset.$inferSelect;
+
+/**
+ * Which images each copy shows. An image a copy shows can't be deleted, so
+ * removing unused images can't race an upload that's using one.
+ */
+export const tfpNewsletterCopyAsset = tfp.table(
+  "newsletter_copy_asset",
+  {
+    copyId: uuid("copy_id")
+      .notNull()
+      .references(() => tfpNewsletterCopy.id, { onDelete: "cascade" }),
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => tfpNewsletterAsset.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.copyId, table.assetId] }),
+    index("tfp_newsletter_copy_asset_asset_id_idx").on(table.assetId),
+  ],
+);

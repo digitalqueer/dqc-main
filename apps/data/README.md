@@ -2,7 +2,7 @@
 
 DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server, and it signs people in through DQC's sign-in service with [`@dqc/auth`](../../packages/auth/README.md).
 
-For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs).
+For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs). It also keeps [TFP's newsletters](#the-newsletter-archive) as they were sent, and serves them to anyone at `/tfp/newsletters`: the only public pages. Everything else needs signing in.
 
 ## Getting started
 
@@ -111,6 +111,40 @@ Then, on the Imports page, upload the three files and import them, **legislators
 
 Imports of TFP's JSON files, before the CSV imports, are in the log as `tfp-archive` ("TFP archive (JSON)").
 
+## The newsletter archive
+
+TFP's newsletters were sent with Mailchimp, and [`newsletter-archive`](https://github.com/transformationsproject/newsletter-archive) saved a copy of each from Mailchimp's archive pages: `newsletters/YYYY-MM-DD.html`, one page a newsletter, and `public/`, their images, which the pages refer to as `/<id>`. The data platform keeps those copies and serves them, for anyone to read, at `/tfp/newsletters`: a list of every newsletter by year, with its headlines, and each one at `/tfp/newsletters/<address>`, e.g. `/tfp/newsletters/2025-09-19`. Each is shown as it was sent, below a bar with its date and a link back to the list.
+
+### Uploading
+
+On the **Newsletters** page (`/dashboard/newsletters`), which anyone who can sign in can use, **choose the archive folder** (the repository's folder, or one with `newsletters/` and `public/` in it), or choose some pages and their images. The page finds each page's images among the files by name, checks which the archive already has, uploads the others, then the pages, four at a time, and says how many pages were added, replaced and unchanged, and which failed, have images it couldn't find, or aren't linked to a newsletter record. Pages go through the server, not straight to the bucket, so they can be cleaned. Up to 2 MB a page and 10 MB an image (PNG, JPEG, GIF or WebP, by their bytes).
+
+- **Uploading again is safe.** A page is the same newsletter as a copy with the same Mailchimp campaign id (from its links). An unchanged one is left alone, and a changed one replaces the copy's page, keeping its title, address and record. So the whole folder can be uploaded again after a newsletter is added to it.
+- **Each image is kept once**, named by its content's hash (`/tfp/newsletters/assets/<hash>`), however many pages show it, and only uploaded if the archive doesn't have it.
+- **A new copy is dated** by its file name, or else by its record's. Its address is its date, with `-2` and so on if that's taken; its title is the page's.
+- **A copy is public once it's uploaded.**
+
+Each copy has its own page, where its title, date, address and record can be changed, with a preview. Changing the address breaks links to the old one. **Deleting a copy** takes it out of the archive at once (browsers may keep its page for up to five minutes). An image that no newsletter shows any more is deleted with the copy, or when a page that showed it is replaced; one left by an upload that stopped partway is listed on the Newsletters page, with a button that deletes it.
+
+### Newsletter records
+
+A copy is **linked to its newsletter record** (`tfp.newsletter`, from the [imports](#the-tfp-archive)) when it's added, by its campaign id or its `mi.mp` link, if the record is free. Then the `tfp-newsletters` dataset gives the record an `archivedCopy` link, and the list shows the record's headlines. The Newsletters page lists the copies that aren't linked, and the records that have no copy, to link by hand on a copy's page. Of the 180 pages in `newsletter-archive`, 176 link themselves; four (sent 2022-07-15, 2022-09-23, 2023-11-10 and 2023-11-17) have no record whose link matches, and two records have no page.
+
+### What a copy keeps
+
+The page Mailchimp served isn't served as it is. When it's uploaded, [`clean.server.ts`](src/server/newsletters/clean.server.ts) parses it (with parse5, as a browser does) and keeps what an email shows:
+
+- **Taken out:** scripts and event handlers, Mailchimp's archive bar (and its jQuery), frames, forms, embedded objects, SVG and MathML, `<base>`, comments, `javascript:` and `data:` links (but for images), `<link>` elements other than the fonts', and metas that act like headers, set the referrer policy or the viewport (the copy gets its own), or carry Facebook's ids.
+- **Images** become the archive's own. One the upload didn't include is taken out, and listed on the copy's page.
+- **Mailchimp links lose their subscriber ids** (`e=`), as in the imports. The links stay, so "View this email in your browser" and the unsubscribe links go to Mailchimp's pages.
+- **The fonts** come from the data platform instead of Google Fonts: [`public/tfp/newsletters/fonts/`](public/tfp/newsletters/fonts), Merriweather, Merriweather Sans, Open Sans, Roboto and Source Sans Pro in their Latin and Latin Extended subsets, under the SIL Open Font License (`LICENSE.txt`). Characters outside those fall back to the page's other fonts.
+
+Pages and images are kept in the resources bucket, under `tfp/newsletters/`, and listed in three tables: `tfp.newsletter_copy`, `tfp.newsletter_asset` and `tfp.newsletter_copy_asset` (which images each page shows; an image in use can't be deleted).
+
+**A newsletter is served in a sandbox**: its `Content-Security-Policy` is `sandbox`, without `allow-scripts` or `allow-same-origin`, so nothing in it can run, and it can only load images, styles and fonts from the data platform (and images in `data:` URLs). A page that got past the cleaning still couldn't run a script, read the platform's cookies or call its server functions. The dashboard's preview is a sandboxed frame too. The fonts are sent with `access-control-allow-origin: *` ([`vite.config.ts`](vite.config.ts)), because a sandboxed page's requests come from no origin.
+
+**The archive stays out of search results**, as the rest of the platform does: [`robots.txt`](public/robots.txt) disallows everything, the list has the platform's `noindex` robots meta, and the newsletters and their images are sent with `X-Robots-Tag: noindex, nofollow`.
+
 ## The API
 
 `/api/v1` serves the datasets as JSON to DQC's own apps, a page of rows at a time. Its requests, responses and errors are written down in [`@dqc/data-contract`](../../packages/data-contract/README.md), which also has the typed client the site uses.
@@ -132,11 +166,11 @@ Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins
 
 ### The datasets
 
-| Dataset           | Rows                                                                  |
-| ----------------- | --------------------------------------------------------------------- |
-| `tfp-bills`       | The archive's bills, with how far each got. Newest activity first.    |
-| `tfp-legislators` | Its legislators, with their district and how to reach them. By state. |
-| `tfp-newsletters` | Its newsletters, with their headlines. Newest first.                  |
+| Dataset           | Rows                                                                   |
+| ----------------- | ---------------------------------------------------------------------- |
+| `tfp-bills`       | The archive's bills, with how far each got. Newest activity first.     |
+| `tfp-legislators` | Its legislators, with their district and how to reach them. By state.  |
+| `tfp-newsletters` | Its newsletters, with their headlines and archived copy. Newest first. |
 
 `GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, and its row count and rows, read through a repository in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. The API keeps only the dataset's columns from each record (`readRows`), so its repository can return whole records. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
 
@@ -176,20 +210,22 @@ flowchart LR
   B["Browser"] --> RM["Request middleware: logger, CSRF"]
   RM --> P["Page: route loader + component"]
   RM --> SR["Server route: /api/v1"]
+  RM --> NR["Server routes: /tfp/newsletters"]
   P -->|"calls"| SF["Server function"]
   SF --> FM["Function middleware: auth, then repositories"]
   FM --> H["Handler: validated data + context"]
   H --> R["Repository"]
   SR --> D["Key check, then a dataset"]
   D --> R
+  NR --> R
   J["Jobs and commands"] --> R
   R --> DB[("Postgres")]
 ```
 
-- **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportFilesRepository`, `ImportMappingsRepository`, `ImportRunsRepository`, `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
-- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_auth_middleware` first, then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`.
+- **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportFilesRepository`, `ImportMappingsRepository`, `ImportRunsRepository`, `NewsletterArchiveRepository` (the newsletter copies and their images), `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
+- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_auth_middleware` first, then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`. The public newsletter list's has only its repository's.
 - **Code that isn't a server function makes the repositories it needs** from `db`: the API's datasets, the jobs' work, and the `job` command, as the site's feed does. Services take theirs as arguments instead (the job runner, the imports and their destinations), so a server function can pass its own.
-- **The resources bucket** ([`storage.server.ts`](src/server/storage.server.ts)) isn't a repository: server functions get it with `requireResourceStorage()`, as the site's media functions get theirs.
+- **The resources bucket** ([`storage.server.ts`](src/server/storage.server.ts)) isn't a repository: server functions get it with `requireResourceStorage()`, as the site's media functions get theirs. The newsletter archive's uploads and pages ([`src/server/newsletters/`](src/server/newsletters)) take it and the repository as arguments, as services do.
 - **Better Auth** reads and writes its own tables: signing in, through `@dqc/auth`, and making and checking API keys, through [`api-keys.server.ts`](src/server/api-keys.server.ts).
 
 ## Project layout
@@ -202,28 +238,31 @@ apps/data/
 ├── drizzle/                  Generated SQL migrations (one folder each)
 ├── drizzle.config.ts         drizzle-kit: schema path, output folder
 ├── vite.config.ts            TanStack Start + Nitro (with the jobs' schedule) + Tailwind + React, on port 3001
-├── public/                   favicon.ico, and a robots.txt that keeps crawlers out
+├── public/                   favicon.ico, a robots.txt that keeps crawlers out, and the newsletter archive's fonts
+│                             (tfp/newsletters/fonts)
 ├── scripts/                  tfp-json-to-csv.mjs: TFP's JSON export as CSV files to import
 └── src/
-    ├── components/           Header, Footer, NotFound, the CSV uploader and an import run's item
-    ├── lib/                  The app's name, the states, TFP's value lists, the jobs and what the Imports pages
-    │                         share (safe for the browser)
-    ├── routes/               File routes: login, the dashboard, imports, API keys and jobs (under _authenticated),
-    │                         api/auth, api/health, and the API under api/v1
+    ├── components/           Header, Footer, NotFound, the CSV and newsletter uploaders and an import run's item
+    ├── lib/                  The app's name, the states, TFP's value lists, the jobs, and what the Imports and
+    │                         Newsletters pages share (safe for the browser)
+    ├── routes/               File routes: login, the dashboard, imports, newsletters, API keys and jobs (under
+    │                         _authenticated), api/auth, api/health, the API under api/v1, and the public newsletter
+    │                         archive under tfp/newsletters
     ├── server/
-    │   ├── database/         The schema (with @dqc/auth's tables), the connection, the production migrator, and the
-    │   │                     imports' upsert and sync
+    │   ├── database/         The schema (with @dqc/auth's tables), the connection, the production migrator, the
+    │   │                     imports' upsert and sync, and reading Postgres's error codes
     │   ├── datasets/         The datasets the API serves
     │   ├── functions/        Server functions the routes call (*.functions.ts)
     │   ├── imports/          Reading CSV files, checking cells, the destinations (the TFP archive's three), and
     │   │                     the import itself
     │   ├── jobs/             The jobs' work, the runner, their Nitro task and command
+    │   ├── newsletters/      The newsletter archive: cleaning a page, uploads, and serving pages and images
     │   ├── middleware/       Function middleware that puts a repository in context (*.middleware.ts)
     │   ├── repositories/     Database access, one class per table or group of tables (*.repository.server.ts)
     │   ├── api-keys.server.ts  Making and checking keys, with Better Auth's plugin
     │   ├── api-v1.server.ts  What every API route shares: checking the key, JSON responses and errors
     │   ├── env.server.ts     The resources bucket's settings
-    │   └── storage.server.ts The resources bucket: presigned uploads, reading and deleting files
+    │   └── storage.server.ts The resources bucket: presigned uploads, reading, writing and deleting files
     └── styles/styles.css     @dqc/ui's styles
 ```
 
@@ -237,10 +276,10 @@ Production runs the image built from the [`Dockerfile`](Dockerfile), in the same
 
 1. **The database.** Create it on the production Postgres server, next to the site's, e.g. `createdb dqc_data`, owned by a user of its own. The migrations make its tables the first time the container starts.
 2. **The sign-in application.** Add one for the data platform in DQC's sign-in service, with `https://<domain>/api/auth/callback/dqc` in its redirect URIs (see [Signing in](#signing-in)).
-3. **The resources bucket**, for the [imports](#imports): an S3-compatible bucket of its own (not the site's media bucket), kept private, e.g. on Cloudflare R2 (`S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`, `S3_REGION=auto`), with credentials that can read, write and delete in it. Browsers upload to it, so it needs a CORS rule allowing `PUT` with a `content-type` header from the data platform's origin: set `S3_CORS_ORIGINS` to that origin and the container sets the rule each time it starts (replacing the bucket's others), or add it yourself and leave `S3_CORS_ORIGINS` unset. Without a bucket, the platform runs, and the Imports page says uploads aren't configured.
+3. **The resources bucket**, for the [imports](#imports) and the [newsletter archive](#the-newsletter-archive): an S3-compatible bucket of its own (not the site's media bucket), kept private, e.g. on Cloudflare R2 (`S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`, `S3_REGION=auto`), with credentials that can read, write and delete in it. Browsers upload to it, so it needs a CORS rule allowing `PUT` with a `content-type` header from the data platform's origin: set `S3_CORS_ORIGINS` to that origin and the container sets the rule each time it starts (replacing the bucket's others), or add it yourself and leave `S3_CORS_ORIGINS` unset. (Newsletters are uploaded through the server, so they don't need it.) Without a bucket, the platform runs, and the Imports and Newsletters pages say uploads aren't configured.
 4. **The Dokploy application.** Its source is **Docker**, with the image `gitea.dqc.dev/dqc/dqc-data:latest` from the Gitea registry. Turn on Auto Deploy, and copy its webhook URL into the repository secret `DOKPLOY_DATA_WEBHOOK_URL`.
 5. **Its environment**, below.
-6. **Its domain**, e.g. `data.dqc.dev`, pointed at container port **3000**, with HTTPS.
+6. **Its domain**, e.g. `data.dqc.dev`, pointed at container port **3000**, with HTTPS. The newsletter archive's links are on it, e.g. `https://data.dqc.dev/tfp/newsletters`, so keep it once they're shared.
 
 | Variables            | Value                                                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |

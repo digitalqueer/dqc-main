@@ -11,7 +11,8 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      // Signed-in pages and the API; nothing belongs in search results.
+      // Nothing here belongs in search results, the public newsletter archive
+      // included.
       { name: "robots", content: "noindex" },
     ],
     links: [
