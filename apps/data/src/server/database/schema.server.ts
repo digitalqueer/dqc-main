@@ -36,7 +36,7 @@ export { account, session, user, verification } from "@dqc/auth/schema";
 /**
  * Keys for the API (/api/v1), made on the API keys page. Better Auth's API
  * key plugin reads and writes this table by its field names (see
- * server/api-keys/api-keys.server.ts). Only a hash of each key is kept: the
+ * server/api-keys.server.ts). Only a hash of each key is kept: the
  * key itself is shown once, when it's made.
  */
 export const apiKey = pgTable(

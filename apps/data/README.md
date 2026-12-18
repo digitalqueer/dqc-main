@@ -109,7 +109,7 @@ docker exec <container> npm run import:tfp -- /tmp/tfp
 - a bill whose sponsors, contacts or votes name a legislator `reps.json` doesn't have
 - a legislator listed as voting both yea and nay on a bill
 
-[`import.server.ts`](src/server/tfp/import.server.ts) then writes everything in one transaction, so a failure leaves the archive as it was:
+[`import.server.ts`](src/server/tfp/import.server.ts) then has [`TfpArchiveRepository`](src/server/repositories/tfp-archive.repository.server.ts) write everything in one transaction, so a failure leaves the archive as it was:
 
 - **Running it again is safe.** Records already there and unchanged are left alone; ones that differ are updated, and the counts say which.
 - **A bill's sponsors, contacts and votes follow the files.** If the files no longer list one, it's removed.
@@ -135,7 +135,7 @@ Every request needs a key, in the `x-api-key` header. Keys are made on the **API
 - **Revoking a key** (its trash button) stops it at once: the next request with it gets a 401.
 - **Each key can make 600 requests a minute.** Past that, the API answers 429 with a `retry-after` header.
 
-Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins/api-key) ([`api-keys.server.ts`](src/server/api-keys/api-keys.server.ts)), stored in the `api_key` table. `@better-auth/api-key` must be the same version as `better-auth` (see the catalog in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml)).
+Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins/api-key) ([`api-keys.server.ts`](src/server/api-keys.server.ts)), stored in the `api_key` table. `@better-auth/api-key` must be the same version as `better-auth` (see the catalog in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml)).
 
 ### The datasets
 
@@ -145,7 +145,7 @@ Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins
 | `tfp-legislators` | Its legislators, with their district and how to reach them. By state. |
 | `tfp-newsletters` | Its newsletters, with their headlines. Newest first.                  |
 
-`GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, and the queries for its rows and count, in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
+`GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, and its row count and rows, read through a repository in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. The API keeps only the dataset's columns from each record (`readRows`), so its repository can return whole records. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
 
 ## Scheduled jobs
 
@@ -167,12 +167,36 @@ The **Jobs** page (`/dashboard/jobs`) lists each job with its schedule, its next
 ### Adding a job
 
 1. **Describe it** in `JOBS` in [`src/lib/jobs.ts`](src/lib/jobs.ts): its name, title, description and schedule, a cron expression ([crontab.guru](https://crontab.guru) explains one). A schedule cron can't read fails the build.
-2. **Write its work** in `src/server/jobs/`: an async function that takes `{ db }` and resolves to a sentence saying what it did, or throws to fail the run. [`clean-up.server.ts`](src/server/jobs/clean-up.server.ts) is one. A job that imports data should also log what it changed, as the archive's import does in `import_run`.
+2. **Write its work** in `src/server/jobs/`: an async function that resolves to a sentence saying what it did, or throws to fail the run. It reads and writes through repositories, made from `db` (see [How the server code is organized](#how-the-server-code-is-organized)). [`clean-up.server.ts`](src/server/jobs/clean-up.server.ts) is one. A job that imports data should also log what it changed, as the archive's import does in `import_run`.
 3. **Add it to `WORK`** in [`jobs.server.ts`](src/server/jobs/jobs.server.ts), which runs, locks and records every job.
 
 [`vite.config.ts`](vite.config.ts) makes each job a Nitro task with its name, all run by one handler ([`task.server.ts`](src/server/jobs/task.server.ts)), and schedules them. Nitro's tasks are still experimental (`experimental.tasks`), so check its release notes when upgrading Nitro.
 
 **In development**, the dev server runs the schedule too. Each time it reloads changed server code, Nitro starts the schedule again without stopping the old one, so at a scheduled time a few "skipped" lines join the run in the log. Only one run happens, with the latest code; restarting the dev server quiets them.
+
+## How the server code is organized
+
+The server code is in the same layers as the site's (see [its README](../site/README.md#how-a-request-flows)):
+
+```mermaid
+flowchart LR
+  B["Browser"] --> RM["Request middleware: logger, CSRF"]
+  RM --> P["Page: route loader + component"]
+  RM --> SR["Server route: /api/v1"]
+  P -->|"calls"| SF["Server function"]
+  SF --> FM["Function middleware: auth, then repositories"]
+  FM --> H["Handler: validated data + context"]
+  H --> R["Repository"]
+  SR --> D["Key check, then a dataset"]
+  D --> R
+  J["Jobs and commands"] --> R
+  R --> DB[("Postgres")]
+```
+
+- **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportRunsRepository`, `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
+- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_auth_middleware` first, then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`.
+- **Code that isn't a server function makes the repositories it needs** from `db`: the API's datasets, the jobs' work, and the commands (`import:tfp`, `job`), as the site's feed does. Services take theirs as arguments instead (the job runner, the archive's import), so a server function can pass its own.
+- **Better Auth** reads and writes its own tables: signing in, through `@dqc/auth`, and making and checking API keys, through [`api-keys.server.ts`](src/server/api-keys.server.ts).
 
 ## Project layout
 
@@ -191,14 +215,16 @@ apps/data/
     ├── routes/               File routes: login, the dashboard, API keys and jobs (under _authenticated), api/auth,
     │                         api/health, and the API under api/v1
     ├── server/
-    │   ├── api/              What every API route shares: checking the key, JSON responses and errors
-    │   ├── api-keys/         Making, listing and revoking keys
-    │   ├── database/         The schema (with @dqc/auth's tables), the connection and the production migrator
+    │   ├── database/         The schema (with @dqc/auth's tables), the connection, the production migrator, and the
+    │   │                     imports' upsert and sync
     │   ├── datasets/         The datasets the API serves
-    │   ├── functions/        Server functions the routes call
-    │   ├── jobs/             The jobs' work, running them (the lock and the record), their Nitro task and command,
-    │   │                     and the Jobs page's queries
-    │   └── tfp/              The archive's checks, its import, the import's command, and the dashboard's queries
+    │   ├── functions/        Server functions the routes call (*.functions.ts)
+    │   ├── jobs/             The jobs' work, the runner, their Nitro task and command
+    │   ├── middleware/       Function middleware that puts a repository in context (*.middleware.ts)
+    │   ├── repositories/     Database access, one class per table or group of tables (*.repository.server.ts)
+    │   ├── tfp/              The archive's checks, its import and the import's command
+    │   ├── api-keys.server.ts  Making and checking keys, with Better Auth's plugin
+    │   └── api-v1.server.ts  What every API route shares: checking the key, JSON responses and errors
     └── styles/styles.css     @dqc/ui's styles
 ```
 

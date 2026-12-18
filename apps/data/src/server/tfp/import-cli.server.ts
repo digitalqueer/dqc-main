@@ -9,6 +9,8 @@
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { db } from "../database/index.server";
+import { ImportRunsRepository } from "../repositories/import-runs.repository.server";
+import { TfpArchiveRepository } from "../repositories/tfp-archive.repository.server";
 import { importTfpArchive } from "./import.server";
 
 const folder = process.argv[2];
@@ -39,7 +41,11 @@ async function readJson(name: string): Promise<unknown> {
 }
 
 try {
-  const run = await importTfpArchive(db, {
+  const sources = {
+    tfpArchive: new TfpArchiveRepository(db),
+    importRuns: new ImportRunsRepository(db),
+  };
+  const run = await importTfpArchive(sources, {
     bills: await readJson("bills.json"),
     legislators: await readJson("reps.json"),
     newsletters: await readJson("newsletters.json"),

@@ -1,6 +1,6 @@
 import type { DatasetList } from "@dqc/data-contract";
 import { createFileRoute } from "@tanstack/react-router";
-import { apiHandler, json } from "@/server/api/v1.server";
+import { apiHandler, json } from "@/server/api-v1.server";
 import { describeDatasets } from "@/server/datasets/datasets.server";
 
 // Every dataset, with its columns, row count and last update.
