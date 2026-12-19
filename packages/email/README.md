@@ -22,8 +22,9 @@ It needs, in the app's environment:
 | ------------------- | ------------------------------------------------------------------------------------------------------- |
 | `RESEND_SECRET_KEY` | A Resend API key that can send                                                                          |
 | `EMAIL_FROM`        | Who it's from, e.g. `DQC <no-reply@dqc.dev>`, on a domain verified in Resend. Quote it in `.env` files. |
+| `MAILPIT_URL`       | Development only: send to [Mailpit](https://mailpit.axllent.org) at this URL instead (see below)        |
 
-**Without them in development**, `sendEmail` prints each email, with its links, to the server's log instead, so signing in with a link still works. **In production** it throws, and `canSendEmail()` is false, so the sign-in page hides its email form rather than offer one that fails. `missingEmailConfig()` names what's missing.
+**In development under `docker compose`**, `MAILPIT_URL` is set, so `sendEmail` hands every email to the stack's Mailpit over its HTTP API, even with a Resend key set. Read them at <http://localhost:8025>, links and all. `EMAIL_FROM` is optional there. **In development without Mailpit or Resend**, `sendEmail` prints each email to the server's log instead, so signing in with a link still works. **In production** it throws, and `canSendEmail()` is false, so the sign-in page hides its email form rather than offer one that fails. `missingEmailConfig()` names what's missing.
 
 The site's contact form also uses Resend, to add people to its contacts, with the same `RESEND_SECRET_KEY`. That's the site's own code, not this package.
 

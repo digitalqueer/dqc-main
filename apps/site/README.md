@@ -57,7 +57,7 @@ Open <http://localhost:3000>. First, the `install` service ([`docker/dev-install
 2. Applies pending migrations (`drizzle-kit migrate`).
 3. Starts the Vite dev server. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in with DQC at `/login` to reach `/dashboard`. Without `RESEND_SECRET_KEY` and `EMAIL_FROM`, the sign-in emails are printed to the site's log (`docker compose logs -f site`), links and all. Both dev servers are on localhost, which shares cookies across ports, so signing in to the data platform signs you out of the site and the other way round (see [its README](../data/README.md#signing-in)).
+Compose sets `DATABASE_URL`, `MAILPIT_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in with DQC at `/login` to reach `/dashboard`. The emails the site sends, such as sign-in links, go to Mailpit, never to Resend: read them at <http://localhost:8025>. Both dev servers are on localhost, which shares cookies across ports, so signing in to the data platform signs you out of the site and the other way round (see [its README](../data/README.md#signing-in)).
 
 | Service        | URL                                                             | Move it with      |
 | -------------- | --------------------------------------------------------------- | ----------------- |
@@ -66,6 +66,7 @@ Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; ever
 | S3 API         | <http://localhost:9000>                                         | `S3_PORT`         |
 | RustFS console | <http://localhost:9001> (user `dqc`, password `dqc-dev-secret`) | `S3_CONSOLE_PORT` |
 | imgproxy       | <http://localhost:8080>                                         | `IMGPROXY_PORT`   |
+| Mailpit        | <http://localhost:8025>: the emails both apps send              | `MAILPIT_PORT`    |
 
 `docker compose down -v` deletes the databases, the uploaded files and the installed `node_modules`.
 

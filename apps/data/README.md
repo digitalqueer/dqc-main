@@ -20,7 +20,7 @@ Open <http://localhost:3001>. The `install` service installs the dependencies fi
 3. Applies pending migrations (`drizzle-kit migrate`).
 4. Starts the Vite dev server on port 3001. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL` and the `S3_*` values; everything else comes from `apps/data/.env`. The database starts empty: see [Importing the archive](#importing-the-archive).
+Compose sets `DATABASE_URL`, `MAILPIT_URL` and the `S3_*` values; everything else comes from `apps/data/.env`. Emails, such as sign-in links, go to the stack's Mailpit: read them at <http://localhost:8025>. The database starts empty: see [Importing the archive](#importing-the-archive).
 
 To run the dev server on the host instead, start the database and the storage with `docker compose up postgres rustfs`, create this app's database once with `docker compose exec postgres createdb -U dqc dqc_data`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at it. For imports, copy the `S3_*` values from the data service in [`compose.yaml`](../../compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000`, no `S3_PUBLIC_ENDPOINT`, and `S3_CORS_ORIGINS=http://localhost:3001`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
 
@@ -32,7 +32,7 @@ The data platform is **its own application in DQC's sign-in service**, not the s
 
 The database keeps its own users and sessions, separate from the site's: being an admin of the site doesn't make you one here. For someone who signed in with DQC, signing out also ends the session at the sign-in service, which then sends the browser back to `/login`; if the service checks where it may send people after signing out, allow `{BETTER_AUTH_URL}/login`.
 
-**The sign-in emails** need `RESEND_SECRET_KEY` and `EMAIL_FROM` (see [`@dqc/email`](../../packages/email/README.md)). In development, without them, each email is printed to the server's log (`docker compose logs -f data`), link and all; in production, the sign-in page leaves out the email form. `.env.example` has Cloudflare's test keys for Turnstile, which guards the form.
+**The sign-in emails** need `RESEND_SECRET_KEY` and `EMAIL_FROM` (see [`@dqc/email`](../../packages/email/README.md)). In development they aren't needed: under compose, emails go to Mailpit (see [Getting started](#getting-started)), and a dev server on the host without `MAILPIT_URL` prints them to its log. In production, without them, the sign-in page leaves out the email form. `.env.example` has Cloudflare's test keys for Turnstile, which guards the form.
 
 **In development, the site and the data platform share cookies.** Both run on `localhost`, and browsers don't keep cookies apart by port, so both apps use the same session cookie. Signing in to one signs you out of the other. To stay signed in to both, open the data platform at <http://127.0.0.1:3001> instead, with `BETTER_AUTH_URL=http://127.0.0.1:3001` in `.env` and that address's callback in the application's redirect URIs. In production each app has its own domain, so this doesn't come up.
 
