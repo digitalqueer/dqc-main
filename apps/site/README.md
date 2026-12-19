@@ -1,6 +1,6 @@
 # Site (`@dqc/site`)
 
-The Digital Queer Collective's site (dqc.dev): who the collective is, its team and projects, and its writing ("thoughts" and statements), plus a contact form. Admins sign in with DQC's own sign-in service to reach `/dashboard`, where they write and publish all of it.
+The Digital Queer Collective's site (dqc.dev): who the collective is, its team and projects, and its writing ("thoughts" and statements), plus a contact form. Admins sign in with DQC's own sign-in service to reach `/dashboard`, where they write and publish all of it. Anyone else can make an account with a link sent to their email, but the dashboard is only for admins.
 
 The same code runs the site of DQC3, DQC's sister nonprofit: a second deploy with its own database, where `SITE=dqc3` picks DQC3's name and details (see [Sites](#sites)).
 
@@ -25,20 +25,20 @@ It's one app in the dqc-main monorepo. The [root README](../../README.md) covers
 
 ## Stack
 
-| Concern      | Choice                                                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework    | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router file routes, server functions), built with Vite and Nitro (`node-server` preset) |
-| Database     | Postgres, with [Drizzle ORM](https://orm.drizzle.team) (1.0 RC) and drizzle-kit migrations                                                               |
-| Validation   | Zod 4, shared by forms and server functions                                                                                                              |
-| Forms        | TanStack Form (`@tanstack/react-form-start`)                                                                                                             |
-| Rich text    | [Lexical](https://lexical.dev), stored as its JSON editor state                                                                                          |
-| Auth         | [Better Auth](https://better-auth.com) with a generic OAuth provider (DQC's sign-in service), from [`@dqc/auth`](../../packages/auth)                    |
-| Media        | Any S3-compatible bucket (RustFS locally), rendered through [imgproxy](https://imgproxy.net)                                                             |
-| Share images | [satori](https://github.com/vercel/satori) and [resvg](https://github.com/yisibl/resvg-js) (both WebAssembly) draw the link-preview cards                |
-| Styling      | Tailwind CSS v4 and `@tailwindcss/typography`; the shared look and components come from [`@dqc/ui`](../../packages/ui)                                   |
-| Bot check    | Cloudflare Turnstile on the contact form                                                                                                                 |
-| Mail         | Resend, for people who opt in to communications on the contact form                                                                                      |
-| Analytics    | Plausible (self-hosted), loaded from the root route                                                                                                      |
+| Concern      | Choice                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Framework    | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router file routes, server functions), built with Vite and Nitro (`node-server` preset)     |
+| Database     | Postgres, with [Drizzle ORM](https://orm.drizzle.team) (1.0 RC) and drizzle-kit migrations                                                                   |
+| Validation   | Zod 4, shared by forms and server functions                                                                                                                  |
+| Forms        | TanStack Form (`@tanstack/react-form-start`)                                                                                                                 |
+| Rich text    | [Lexical](https://lexical.dev), stored as its JSON editor state                                                                                              |
+| Auth         | [Better Auth](https://better-auth.com) with a generic OAuth provider (DQC's sign-in service), magic links and roles, from [`@dqc/auth`](../../packages/auth) |
+| Media        | Any S3-compatible bucket (RustFS locally), rendered through [imgproxy](https://imgproxy.net)                                                                 |
+| Share images | [satori](https://github.com/vercel/satori) and [resvg](https://github.com/yisibl/resvg-js) (both WebAssembly) draw the link-preview cards                    |
+| Styling      | Tailwind CSS v4 and `@tailwindcss/typography`; the shared look and components come from [`@dqc/ui`](../../packages/ui)                                       |
+| Bot check    | Cloudflare Turnstile on the contact form and the sign-in page's email form                                                                                   |
+| Mail         | Resend: the sign-in emails, written with React Email in [`@dqc/email`](../../packages/email), and the contact form's opt-in                                  |
+| Analytics    | Plausible (self-hosted), loaded from the root route                                                                                                          |
 
 ## Getting started
 
@@ -57,7 +57,7 @@ Open <http://localhost:3000>. First, the `install` service ([`docker/dev-install
 2. Applies pending migrations (`drizzle-kit migrate`).
 3. Starts the Vite dev server. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in at `/login` to reach `/dashboard`. Both dev servers are on localhost, which shares cookies across ports, so signing in to the data platform signs you out of the site and the other way round (see [its README](../data/README.md#signing-in)).
+Compose sets `DATABASE_URL`, `MAILPIT_URL` and every `S3_*` and `IMGPROXY_*` value itself; everything else comes from `apps/site/.env`. Sign in with DQC at `/login` to reach `/dashboard`. The emails the site sends, such as sign-in links, go to Mailpit, never to Resend: read them at <http://localhost:8025>. Both dev servers are on localhost, which shares cookies across ports, so signing in to the data platform signs you out of the site and the other way round (see [its README](../data/README.md#signing-in)).
 
 | Service        | URL                                                             | Move it with      |
 | -------------- | --------------------------------------------------------------- | ----------------- |
@@ -66,6 +66,7 @@ Compose sets `DATABASE_URL` and every `S3_*` and `IMGPROXY_*` value itself; ever
 | S3 API         | <http://localhost:9000>                                         | `S3_PORT`         |
 | RustFS console | <http://localhost:9001> (user `dqc`, password `dqc-dev-secret`) | `S3_CONSOLE_PORT` |
 | imgproxy       | <http://localhost:8080>                                         | `IMGPROXY_PORT`   |
+| Mailpit        | <http://localhost:8025>: the emails both apps send              | `MAILPIT_PORT`    |
 
 `docker compose down -v` deletes the databases, the uploaded files and the installed `node_modules`.
 
@@ -92,19 +93,21 @@ Inside Docker, run them with `docker compose exec -w /app/apps/site site npm run
 
 See [`.env.example`](.env.example) for every variable, with comments. Server code reads them through `getServerEnv()` in [`src/server/env.server.ts`](src/server/env.server.ts), on each call and never at module scope. Nothing is built into the client bundle, so the image builds without any of them.
 
-| Variables                                                                                                                        | Used for                                                                              | Without them                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                                                                   | Postgres                                                                              | Nothing works                                                          |
-| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`                                                                                          | Sessions and the OAuth callback                                                       | Sign-in fails                                                          |
-| `DQC_CLIENT_ID`, `DQC_CLIENT_SECRET`, `DQC_AUTHORIZE_URL`, `DQC_TOKEN_URL`, `DQC_USER_INFO_URL`, `DQC_END_SESSION_URL`           | The OAuth provider                                                                    | Sign-in fails                                                          |
-| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY`                                                                               | Turnstile on the contact form                                                         | The contact form is switched off                                       |
-| `RESEND_SECRET_KEY`                                                                                                              | The contact form's mail opt-in                                                        | Messages are still saved, but people who opt in aren't added to Resend |
-| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Media uploads                                                                         | Uploads are switched off, and the media library says what's missing    |
-| `S3_CORS_ORIGINS`                                                                                                                | Optional: origins allowed to upload, applied to the bucket when the container starts  | The bucket's CORS rules are left alone                                 |
-| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX`                                                        | Showing images                                                                        | Images are left out of pages                                           |
-| `SITE_URL`                                                                                                                       | The public origin for absolute links in link previews and the RSS feed                | Falls back to `BETTER_AUTH_URL`, then to the request's origin          |
-| `SITE`                                                                                                                           | Which site this deploy is, `dqc` or `dqc3` (see [Sites](#sites))                      | `dqc`                                                                  |
-| `DATA_API_URL`, `DATA_API_KEY`                                                                                                   | The data platform, for the Table block (see [Tables](#tables-from-the-data-platform)) | Tables say they couldn't load; the editor says why                     |
+| Variables                                                                                                                        | Used for                                                                                                                                        | Without them                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                                                                                                                   | Postgres                                                                                                                                        | Nothing works                                                                                                                                                            |
+| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`                                                                                          | Sessions and the OAuth callback                                                                                                                 | Sign-in fails                                                                                                                                                            |
+| `DQC_CLIENT_ID`, `DQC_CLIENT_SECRET`, `DQC_AUTHORIZE_URL`, `DQC_TOKEN_URL`, `DQC_USER_INFO_URL`, `DQC_END_SESSION_URL`           | The OAuth provider                                                                                                                              | Sign-in fails                                                                                                                                                            |
+| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY`                                                                               | Turnstile on the contact form and the sign-in page's email form                                                                                 | The contact form is switched off, and the email form has only its rate limit                                                                                             |
+| `RESEND_SECRET_KEY`                                                                                                              | The sign-in emails, and the contact form's mail opt-in                                                                                          | In production, the sign-in page has no email form (in development, emails go to the log). Contact messages are still saved, but people who opt in aren't added to Resend |
+| `EMAIL_FROM`                                                                                                                     | Who the sign-in emails are from, e.g. `"DQC <no-reply@dqc.dev>"`, on a domain verified in Resend                                                | As without `RESEND_SECRET_KEY`, for the sign-in emails                                                                                                                   |
+| `AUTH_IP_HEADER`                                                                                                                 | Optional: the header with the visitor's address, for the email form's rate limit (see [`@dqc/auth`](../../packages/auth/README.md#magic-links)) | `X-Forwarded-For`                                                                                                                                                        |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Media uploads                                                                                                                                   | Uploads are switched off, and the media library says what's missing                                                                                                      |
+| `S3_CORS_ORIGINS`                                                                                                                | Optional: origins allowed to upload, applied to the bucket when the container starts                                                            | The bucket's CORS rules are left alone                                                                                                                                   |
+| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX`                                                        | Showing images                                                                                                                                  | Images are left out of pages                                                                                                                                             |
+| `SITE_URL`                                                                                                                       | The public origin for absolute links in link previews and the RSS feed                                                                          | Falls back to `BETTER_AUTH_URL`, then to the request's origin                                                                                                            |
+| `SITE`                                                                                                                           | Which site this deploy is, `dqc` or `dqc3` (see [Sites](#sites))                                                                                | `dqc`                                                                                                                                                                    |
+| `DATA_API_URL`, `DATA_API_KEY`                                                                                                   | The data platform, for the Table block (see [Tables](#tables-from-the-data-platform))                                                           | Tables say they couldn't load; the editor says why                                                                                                                       |
 
 ## Sites
 
@@ -138,9 +141,9 @@ DQC3 runs the same image as a second application in Dokploy (see [Deploying](#de
 - **its own Postgres database**, never DQC's, since the content tables have no site column
 - **its own bucket**. Both sites save uploads under `media/`, and `S3_CORS_ORIGINS` replaces a bucket's CORS rules with its own domain's, so a shared bucket would mix the two sites' files and break one site's uploads.
 - **`SITE=dqc3`**, and its own `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `SITE_URL`
-- **sign-in through DQC's service**: its own application there (the `DQC_*` client and endpoints), with `https://<DQC3's domain>/api/auth/callback/dqc` in its redirect URIs. The login button still says "Sign In with DQC", since it's DQC's service.
+- **sign-in through DQC's service**: its own application there (the `DQC_*` client and endpoints), with `https://<DQC3's domain>/api/auth/callback/dqc` in its redirect URIs. The login button still says "Sign In with DQC", since it's DQC's service, and everyone who signs in with it is one of DQC3's admins.
 - **Turnstile keys** for a widget with DQC3's domain in its hostnames
-- **its own Resend key**, so people who opt in join DQC3's contacts, not DQC's
+- **its own Resend key and `EMAIL_FROM`**, so people who opt in join DQC3's contacts, not DQC's, and sign-in emails come from DQC3's domain (verified in Resend)
 - **`S3_CORS_ORIGINS`** with DQC3's domain
 - **imgproxy**: DQC's can serve both sites (see below)
 
@@ -179,8 +182,9 @@ apps/site/
     ├── routeTree.gen.ts      Generated by the router plugin; don't edit
     ├── routes/               File-based routes: pages and server routes
     │   ├── __root.tsx        Document shell, header/footer, <head>
-    │   ├── _authenticated.tsx  Sign-in guard for the admin pages
-    │   ├── _authenticated/   Admin: /dashboard and its requests, pages, posts, projects, team and media pages
+    │   ├── _authenticated.tsx  Admin guard for the dashboard
+    │   ├── _authenticated/   Admin: /dashboard and its requests, pages, posts, projects, team, media and users pages
+    │   ├── login.tsx         The sign-in page, from @dqc/auth
     │   ├── thoughts/, statements/, projects/  Published content (see Content)
     │   ├── $slug.tsx         Pages made in the admin, at /{slug} (see Pages)
     │   ├── og/               Server route: share cards (/og/*)
@@ -259,13 +263,13 @@ function Breadcrumb(): string {
 
 ## Authentication
 
-Signing in comes from [`@dqc/auth`](../../packages/auth), which every DQC app shares. It configures Better Auth with the Drizzle adapter and one generic OAuth provider, `dqc`, whose endpoints come from the `DQC_*` variables. The site has the route files: `/login` shows the package's `SignInButton`, and `/api/auth/$` hands requests to Better Auth, including the provider's callback.
+Signing in comes from [`@dqc/auth`](../../packages/auth), which every DQC app shares (its README has the details). It configures Better Auth with the Drizzle adapter, one generic OAuth provider, `dqc`, whose endpoints come from the `DQC_*` variables, magic links, and the admin plugin's roles. The site has the route files: `/login` shows the package's `SignInPanel`, `/dashboard/users` its `UserList`, and `/api/auth/$` hands requests to Better Auth, including the provider's callback and the magic links.
 
 - **Tables.** Better Auth's `user`, `session`, `account` and `verification` tables are defined in the package. [`schema.server.ts`](src/server/database/schema.server.ts) re-exports them, so the site's migrations create them.
-- **Pages.** [`_authenticated.tsx`](src/routes/_authenticated.tsx) uses the package's `requireSession` as its `beforeLoad`. It redirects to `/login?redirect=…` without a session. After signing in, `/login` sends you back there (only to paths on this site), or to `/dashboard`. Everything under `src/routes/_authenticated/` is behind it.
-- **Data.** Each admin server function uses `ensure_auth_middleware` from `@dqc/auth/middleware`. The route guard only hides pages, so the middleware is what actually protects the data.
-- **Who's an admin.** Any signed-in session counts. Who can sign in is decided by the dqc-main application's settings in DQC's sign-in service, not by this app.
-- **Signing out** (the footer's button) ends the session here and at the provider (`DQC_END_SESSION_URL`), then comes back to `/`. The footer's 🏳️‍🌈 is the way in to `/login`.
+- **Who's an admin.** Everyone who signs in with DQC, from the first time they do; who can do that is decided by the dqc-main application's settings in DQC's sign-in service. Anyone else can sign in with a link sent to their email, which makes an account with the `user` role. Admins can make or remove admins, and ban people, on the Users page.
+- **Pages.** [`_authenticated.tsx`](src/routes/_authenticated.tsx) uses the package's `requireAdmin` as its `beforeLoad`. It redirects anyone who isn't a signed-in admin to `/login?redirect=…`. After signing in with DQC, `/login` sends you back there (only to paths on this site), or to `/dashboard`. Everything under `src/routes/_authenticated/` is behind it.
+- **Data.** Each admin server function uses `ensure_admin_middleware` from `@dqc/auth/middleware`: 401 without a session, 403 for anyone who isn't an admin. The route guard only hides pages, so the middleware is what actually protects the data.
+- **Signing out** (the footer's button) ends the session here. For someone who signed in with DQC, it also ends it at the provider (`DQC_END_SESSION_URL`), which comes back to `/`. The footer's 🏳️‍🌈 is the way in to `/login`, and its dashboard link shows only for admins.
 
 ## Contact form
 
@@ -277,7 +281,7 @@ The contact form is the first feature built on this pattern, so it's a good one 
 
 Sending a message:
 
-1. The [`Turnstile`](src/components/Turnstile.tsx) widget loads Cloudflare's script when the form renders, then hands the form a token. The form lives inside a closed dialog, on pages with a contact button (the home page's "Looking to Connect?"), so only those pages load the script.
+1. The [`Turnstile`](../../packages/ui/src/Turnstile.tsx) widget, from `@dqc/ui`, loads Cloudflare's script when the form renders, then hands the form a token. The form lives inside a closed dialog, on pages with a contact button (the home page's "Looking to Connect?"), so only those pages load the script.
 2. `submitContactRequest` checks the token with [`turnstile.server.ts`](src/server/turnstile.server.ts). It answers 400 if Cloudflare rejects the token, and 503 if Cloudflare can't be reached. The form resets the widget after every attempt, since each token works only once.
 3. If the person opted in, [`resend.server.ts`](src/server/resend.server.ts) adds them to Resend's contacts.
 4. The message is saved. It's saved even when the Resend step fails: the failure is logged, and the request is stored with consent but no `communications_id`.
@@ -286,7 +290,7 @@ Each request has a `read_at` column: null while it's new, and set when an admin 
 
 ## Admin pages
 
-Everything under `src/routes/_authenticated/` needs a session (see [Authentication](#authentication)):
+Everything under `src/routes/_authenticated/` needs an admin's session (see [Authentication](#authentication)):
 
 - **`/dashboard`:** the three newest contact requests, the three most recently edited posts, the first three active projects, and the team.
 - **`/dashboard/requests`:** the inbox. New requests come first, then read ones 20 to a page. Each can be answered by email, marked read or new, or deleted.
@@ -296,6 +300,7 @@ Everything under `src/routes/_authenticated/` needs a session (see [Authenticati
 - **`/dashboard/projects`:** active and past projects, each in the order it's listed on the site (drag a row's handle, or focus it and use the arrow keys). **`/dashboard/projects/$projectId`** writes the project's page: its write-up, and blocks below it (see [Project pages](#project-pages)).
 - **`/dashboard/team`:** the people on the About page, in order, the same way. **`/dashboard/team/$memberId`** writes their bio.
 - **`/dashboard/media`:** the media library (see [Media](#media)). Upload images, filter them by tag, and edit each one's alt text, caption and tags. Deleting an image lists the pages that use it first.
+- **`/dashboard/users`:** everyone who has signed in, newest first, 50 to a page, with a search by name or email. Admins can make or remove admins (only people who sign in with DQC can be admins) and ban or unban people, but not change themselves.
 
 The admin layout wraps its pages in an `AlertDialogProvider`, so any of them can ask before doing something that can't be undone:
 
@@ -542,19 +547,20 @@ The site runs without the bucket and imgproxy: uploads are switched off and page
 
 ### Production environment
 
-| Variables                                                                 | Value                                                                                                                       |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`, `PORT`                                                        | Set by the image (`production`, `3000`)                                                                                     |
-| `DATABASE_URL`                                                            | The production database                                                                                                     |
-| `SITE`                                                                    | `dqc3` for DQC3, which needs its own database and keys (see [Running DQC3](#running-dqc3)). Unset for DQC.                  |
-| `BETTER_AUTH_URL`                                                         | The public origin, e.g. `https://dqc.dev`. Session cookies are marked secure, and the OAuth redirect URI is built, from it. |
-| `BETTER_AUTH_SECRET`                                                      | A long random value, e.g. `openssl rand -base64 32`                                                                         |
-| `DQC_*`                                                                   | The dqc-main sign-in application's client and endpoints. Add `https://<domain>/api/auth/callback/dqc` to its redirect URIs. |
-| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY`                        | A real Turnstile widget's keys, with the domain in its hostnames. Both are read when the server runs, not at build time.    |
-| `RESEND_SECRET_KEY`                                                       | Resend's API key                                                                                                            |
-| `S3_*`                                                                    | The production bucket and its credentials. `S3_CORS_ORIGINS` (e.g. `https://dqc.dev`) is optional.                          |
-| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX` | The public imgproxy URL, and a key and salt that match its own                                                              |
-| `DATA_API_URL`, `DATA_API_KEY`                                            | The data platform's origin, e.g. `https://data.dqc.dev`, and a key made for this site on its API Keys page                  |
+| Variables                                                                 | Value                                                                                                                                                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `PORT`                                                        | Set by the image (`production`, `3000`)                                                                                                                                |
+| `DATABASE_URL`                                                            | The production database                                                                                                                                                |
+| `SITE`                                                                    | `dqc3` for DQC3, which needs its own database and keys (see [Running DQC3](#running-dqc3)). Unset for DQC.                                                             |
+| `BETTER_AUTH_URL`                                                         | The public origin, e.g. `https://dqc.dev`. Session cookies are marked secure, and the OAuth redirect URI is built, from it.                                            |
+| `BETTER_AUTH_SECRET`                                                      | A long random value, e.g. `openssl rand -base64 32`                                                                                                                    |
+| `DQC_*`                                                                   | The dqc-main sign-in application's client and endpoints. Add `https://<domain>/api/auth/callback/dqc` to its redirect URIs.                                            |
+| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY`                        | A real Turnstile widget's keys, with the domain in its hostnames. Both are read when the server runs, not at build time.                                               |
+| `RESEND_SECRET_KEY`, `EMAIL_FROM`                                         | Resend's API key, and the sign-in emails' sender, e.g. `"DQC <no-reply@dqc.dev>"`, on a domain verified in Resend                                                      |
+| `AUTH_IP_HEADER`                                                          | Optional: `cf-connecting-ip` if Cloudflare proxies the domain and the server can't be reached around it (see [`@dqc/auth`](../../packages/auth/README.md#magic-links)) |
+| `S3_*`                                                                    | The production bucket and its credentials. `S3_CORS_ORIGINS` (e.g. `https://dqc.dev`) is optional.                                                                     |
+| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX` | The public imgproxy URL, and a key and salt that match its own                                                                                                         |
+| `DATA_API_URL`, `DATA_API_KEY`                                            | The data platform's origin, e.g. `https://data.dqc.dev`, and a key made for this site on its API Keys page                                                             |
 
 Never reuse the fixed development values from `compose.yaml` (the bucket's keys, imgproxy's key and salt) in production.
 

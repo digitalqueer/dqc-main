@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -85,11 +85,11 @@ export const getPublishedProjectPage = createServerFn({ method: "GET" })
 // <-- Admin -->
 
 export const listProjects = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .handler(({ context }) => context.projects.listProjectsWithPageStatus());
 
 export const createProject = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectInputSchema)
   .handler(async ({ context, data }) => {
     if (await context.projects.getProject(data.id)) {
@@ -102,7 +102,7 @@ export const createProject = createServerFn({ method: "POST" })
   });
 
 export const updateProject = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectInputSchema)
   .handler(async ({ context, data }) => {
     const project = await context.projects.updateProject(data);
@@ -111,7 +111,7 @@ export const updateProject = createServerFn({ method: "POST" })
   });
 
 export const deleteProject = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectIdSchema)
   .handler(async ({ context, data }) => {
     const project = await context.projects.deleteProject(data.id);
@@ -120,7 +120,7 @@ export const deleteProject = createServerFn({ method: "POST" })
   });
 
 export const reorderProjects = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectReorderSchema)
   .handler(async ({ context, data }) => {
     await context.projects.reorderProjects(data.status === "active", data.ids);
@@ -133,7 +133,7 @@ export const reorderProjects = createServerFn({ method: "POST" })
  */
 export const getProjectPageEditor = createServerFn({ method: "GET" })
   .middleware([
-    ensure_auth_middleware,
+    ensure_admin_middleware,
     projects_middleware,
     team_middleware,
     media_middleware,
@@ -158,7 +158,7 @@ export const getProjectPageEditor = createServerFn({ method: "GET" })
   });
 
 export const saveProjectPageDraft = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectPageContentSchema)
   .handler(async ({ context, data }) => {
     if (!(await context.projects.getProject(data.id))) throw notFound();
@@ -171,7 +171,7 @@ export const saveProjectPageDraft = createServerFn({ method: "POST" })
   });
 
 export const publishProjectPage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectPageContentSchema)
   .handler(async ({ context, data }) => {
     if (!hasRichTextContent(data.content) && data.blocks.length === 0) {
@@ -188,7 +188,7 @@ export const publishProjectPage = createServerFn({ method: "POST" })
   });
 
 export const unpublishProjectPage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, projects_middleware])
+  .middleware([ensure_admin_middleware, projects_middleware])
   .validator(projectIdSchema)
   .handler(async ({ context, data }) => {
     const page = await context.projects.unpublishProjectPage(data.id);

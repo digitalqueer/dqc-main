@@ -19,14 +19,16 @@ DQC's look, shared by every app. It holds the components (buttons, dialogs, toas
 
 ## What it exports
 
-| Import                     | What it is                                                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@dqc/ui/<Component>`      | One component per file in `src/`: `Button`, `Link`, `Dialog`, `AlertDialog`, `Toast`, `Dropdown`, `Main`, `Breadcrumbs` and more |
-| `@dqc/ui/form`             | `useAppForm` and `withForm`, with the field components (`TextField`, `TextAreaField`, `SelectField`) and `Form`, `FormActions`   |
-| `@dqc/ui/useFormFieldId`   | A field's element id, unique within its form (`{formId}__{name}`)                                                                |
-| `@dqc/ui/utils`            | `cn` (class names, merged by tailwind-merge), `closeDialog`, `withoutTrailingSlash` and the `Prettify` type                      |
-| `@dqc/ui/styles.css`       | The base stylesheet (see above)                                                                                                  |
-| `@dqc/ui/fonts/<file>`     | The Nudica font files. The site's share cards import one with `?base64` to draw text on the server                               |
+| Import                   | What it is                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@dqc/ui/<Component>`    | One component per file in `src/`: `Button`, `Link`, `Dialog`, `AlertDialog`, `Toast`, `Dropdown`, `Main`, `Breadcrumbs`, `Turnstile` and more |
+| `@dqc/ui/form`           | `useAppForm` and `withForm`, with the field components (`TextField`, `TextAreaField`, `SelectField`) and `Form`, `FormActions`                |
+| `@dqc/ui/useFormFieldId` | A field's element id, unique within its form (`{formId}__{name}`)                                                                             |
+| `@dqc/ui/utils`          | `cn` (class names, merged by tailwind-merge), `closeDialog`, `withoutTrailingSlash` and the `Prettify` type                                   |
+| `@dqc/ui/styles.css`     | The base stylesheet (see above)                                                                                                               |
+| `@dqc/ui/fonts/<file>`   | The Nudica font files. The site's share cards import one with `?base64` to draw text on the server                                            |
+
+`Turnstile` is Cloudflare's check that a visitor is human, for public forms: the site's contact form and the sign-in page's email form. Give it the site key and the form's `action`. It hands each token to `on_token`, and `reset()` on its `ref` asks for a new one, which a form needs after each send, since a token works once.
 
 `Main` shows the page's breadcrumbs. A route sets its crumb in `staticData.breadcrumb`, and [`Breadcrumbs.tsx`](src/Breadcrumbs.tsx) adds those options to TanStack Router's types. Any app that imports it gets them.
 

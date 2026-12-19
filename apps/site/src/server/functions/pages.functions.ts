@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -79,7 +79,7 @@ function ensureNotFixed(path: string, action: string) {
 
 /** Every page, by path, with its publish status (not its blocks). */
 export const listPages = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .handler(async ({ context }) => {
     const rows = await context.pages.listPages();
     return rows.map(
@@ -97,7 +97,7 @@ export const listPages = createServerFn({ method: "GET" })
 
 /** A new, empty page at /{slug}. It's a draft until it's published. */
 export const createPage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .validator(newPageSchema)
   .handler(async ({ context, data }) => {
     const path = pagePathForSlug(data.slug);
@@ -107,7 +107,7 @@ export const createPage = createServerFn({ method: "POST" })
 
 /** Deletes a page (not / or /about), and its menu items with it. */
 export const deletePage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .validator(pageIdSchema)
   .handler(async ({ context, data }) => {
     const current = await context.pages.getPage(data.id);
@@ -124,7 +124,7 @@ export const deletePage = createServerFn({ method: "POST" })
  */
 export const getPageEditor = createServerFn({ method: "GET" })
   .middleware([
-    ensure_auth_middleware,
+    ensure_admin_middleware,
     pages_middleware,
     team_middleware,
     projects_middleware,
@@ -153,7 +153,7 @@ export const getPageEditor = createServerFn({ method: "GET" })
   });
 
 export const updatePageDetails = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .validator(pageDetailsUpdateSchema)
   .handler(async ({ context, data: { id, slug, ...details } }) => {
     const current = await context.pages.getPage(id);
@@ -172,7 +172,7 @@ export const updatePageDetails = createServerFn({ method: "POST" })
   });
 
 export const savePageDraft = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .validator(pageContentInputSchema)
   .handler(async ({ context, data }) => {
     const status = await context.pages.savePageDraft(data.id, data.content);
@@ -181,7 +181,7 @@ export const savePageDraft = createServerFn({ method: "POST" })
   });
 
 export const publishPage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .validator(pageContentInputSchema)
   .handler(async ({ context, data }) => {
     if (data.content.blocks.length === 0) {
@@ -195,7 +195,7 @@ export const publishPage = createServerFn({ method: "POST" })
 
 /** Takes a page (not / or /about) off the site. Its draft is kept. */
 export const unpublishPage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, pages_middleware])
   .validator(pageIdSchema)
   .handler(async ({ context, data }) => {
     const current = await context.pages.getPage(data.id);

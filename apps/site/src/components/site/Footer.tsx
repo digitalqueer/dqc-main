@@ -1,4 +1,5 @@
 import { auth_client } from "@dqc/auth/client";
+import { isAdmin } from "@dqc/auth/shared";
 import Button from "@dqc/ui/Button";
 import Link from "@dqc/ui/Link";
 import { cn } from "@dqc/ui/utils";
@@ -24,10 +25,12 @@ export default function Footer({ className, ...props }: FooterProps) {
         <div className="flex shrink-0 items-center gap-2 px-4 py-2">
           {session.data ? (
             <>
-              <Link to="/dashboard">
-                <GaugeIcon strokeWidth={1.5} size={16} />
-                <span className="sr-only">Dashboard</span>
-              </Link>
+              {isAdmin(session.data.user) && (
+                <Link to="/dashboard">
+                  <GaugeIcon strokeWidth={1.5} size={16} />
+                  <span className="sr-only">Dashboard</span>
+                </Link>
+              )}
               {/* Also ends the session at the sign-in provider, then comes back to "/". */}
               <Button onClick={() => auth_client.signOut({ callbackURL: "/" })}>
                 <LogOutIcon strokeWidth={1.5} size={16} />

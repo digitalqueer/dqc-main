@@ -1,8 +1,8 @@
 # @dqc/data
 
-DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server, and it signs people in through DQC's sign-in service with [`@dqc/auth`](../../packages/auth/README.md).
+DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server. It signs people in with [`@dqc/auth`](../../packages/auth/README.md): DQC's team through DQC's sign-in service, as admins, and anyone else with a link sent to their email.
 
-For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs). It also keeps [TFP's newsletters](#the-newsletter-archive) as they were sent, and serves them to anyone at `/tfp/newsletters`: the only public pages. Everything else needs signing in.
+For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs). It also keeps [TFP's newsletters](#the-newsletter-archive) as they were sent, and serves them to anyone at `/tfp/newsletters`: the only public pages. Everything else is for admins.
 
 ## Getting started
 
@@ -20,7 +20,7 @@ Open <http://localhost:3001>. The `install` service installs the dependencies fi
 3. Applies pending migrations (`drizzle-kit migrate`).
 4. Starts the Vite dev server on port 3001. The repository is bind-mounted, so edits hot-reload.
 
-Compose sets `DATABASE_URL` and the `S3_*` values; everything else comes from `apps/data/.env`. The database starts empty: see [Importing the archive](#importing-the-archive).
+Compose sets `DATABASE_URL`, `MAILPIT_URL` and the `S3_*` values; everything else comes from `apps/data/.env`. Emails, such as sign-in links, go to the stack's Mailpit: read them at <http://localhost:8025>. The database starts empty: see [Importing the archive](#importing-the-archive).
 
 To run the dev server on the host instead, start the database and the storage with `docker compose up postgres rustfs`, create this app's database once with `docker compose exec postgres createdb -U dqc dqc_data`, run `pnpm install` at the root, then `pnpm run migrate` and `pnpm dev` here. `.env.example`'s `DATABASE_URL` already points at it. For imports, copy the `S3_*` values from the data service in [`compose.yaml`](../../compose.yaml) into `.env`, with `S3_ENDPOINT=http://localhost:9000`, no `S3_PUBLIC_ENDPOINT`, and `S3_CORS_ORIGINS=http://localhost:3001`, and run `node --env-file=.env docker/setup-bucket.mjs` once.
 
@@ -28,7 +28,11 @@ To run the dev server on the host instead, start the database and the storage wi
 
 The data platform is **its own application in DQC's sign-in service**, not the site's: its own client id and secret, and its own redirect URIs. Put its client and endpoints in the `DQC_*` variables, and add `{BETTER_AUTH_URL}/api/auth/callback/dqc` to its redirect URIs: `http://localhost:3001/api/auth/callback/dqc` for development, and the production domain's.
 
-`/` goes to `/dashboard`, which needs a session; without one, it goes to `/login`. Everyone who can sign in can see the dashboard. Its database keeps its own users and sessions, separate from the site's. Signing out also ends the session at the sign-in service, which then sends the browser back to `/login`; if the service checks where it may send people after signing out, allow `{BETTER_AUTH_URL}/login`.
+`/` goes to `/dashboard`, which is only for admins; anyone else goes to `/login`. **Everyone who signs in with DQC is an admin**, from the first time they do. Anyone else can sign in with a link sent to their email, which makes an account with the `user` role, but there's nothing for them here yet: the sign-in page tells them the dashboard is for admins. Admins can make or remove admins, and ban people, on the **Users** page (`/dashboard/users`). [`@dqc/auth`'s README](../../packages/auth/README.md) has the rules.
+
+The database keeps its own users and sessions, separate from the site's: being an admin of the site doesn't make you one here. For someone who signed in with DQC, signing out also ends the session at the sign-in service, which then sends the browser back to `/login`; if the service checks where it may send people after signing out, allow `{BETTER_AUTH_URL}/login`.
+
+**The sign-in emails** need `RESEND_SECRET_KEY` and `EMAIL_FROM` (see [`@dqc/email`](../../packages/email/README.md)). In development they aren't needed: under compose, emails go to Mailpit (see [Getting started](#getting-started)), and a dev server on the host without `MAILPIT_URL` prints them to its log. In production, without them, the sign-in page leaves out the email form. `.env.example` has Cloudflare's test keys for Turnstile, which guards the form.
 
 **In development, the site and the data platform share cookies.** Both run on `localhost`, and browsers don't keep cookies apart by port, so both apps use the same session cookie. Signing in to one signs you out of the other. To stay signed in to both, open the data platform at <http://127.0.0.1:3001> instead, with `BETTER_AUTH_URL=http://127.0.0.1:3001` in `.env` and that address's callback in the application's redirect URIs. In production each app has its own domain, so this doesn't come up.
 
@@ -51,7 +55,7 @@ Inside Docker, run them with `docker compose exec -w /app/apps/data data npm run
 
 ## Imports
 
-Data comes in as **CSV files**, uploaded on the **Imports** page (`/dashboard/imports`), which anyone who can sign in can use:
+Data comes in as **CSV files**, uploaded on the **Imports** page (`/dashboard/imports`), which admins can use:
 
 1. **Upload** one or more files. They go straight from the browser to the resources bucket (an S3-compatible bucket of the data platform's own), with short-lived presigned URLs, as the site's media uploads do. Only CSV is taken: the page refuses other files, and the server then reads each one and discards it, saying why, unless it's UTF-8 CSV with a header row naming its columns (no two the same) and the same number of cells in every row. Up to 50 MB a file.
 2. **Pick a destination**, the table or tables the file fills, on the file's page. The page starts with the one the file was last imported into, or else the one whose fields match the most of its columns.
@@ -117,7 +121,7 @@ TFP's newsletters were sent with Mailchimp, and [`newsletter-archive`](https://g
 
 ### Uploading
 
-On the **Newsletters** page (`/dashboard/newsletters`), which anyone who can sign in can use, **choose the archive folder** (the repository's folder, or one with `newsletters/` and `public/` in it), or choose some pages and their images. The page finds each page's images among the files by name, checks which the archive already has, uploads the others, then the pages, four at a time, and says how many pages were added, replaced and unchanged, and which failed, have images it couldn't find, or aren't linked to a newsletter record. Pages go through the server, not straight to the bucket, so they can be cleaned. Up to 2 MB a page and 10 MB an image (PNG, JPEG, GIF or WebP, by their bytes).
+On the **Newsletters** page (`/dashboard/newsletters`), which admins can use, **choose the archive folder** (the repository's folder, or one with `newsletters/` and `public/` in it), or choose some pages and their images. The page finds each page's images among the files by name, checks which the archive already has, uploads the others, then the pages, four at a time, and says how many pages were added, replaced and unchanged, and which failed, have images it couldn't find, or aren't linked to a newsletter record. Pages go through the server, not straight to the bucket, so they can be cleaned. Up to 2 MB a page and 10 MB an image (PNG, JPEG, GIF or WebP, by their bytes).
 
 - **Uploading again is safe.** A page is the same newsletter as a copy with the same Mailchimp campaign id (from its links). An unchanged one is left alone, and a changed one replaces the copy's page, keeping its title, address and record. So the whole folder can be uploaded again after a newsletter is added to it.
 - **Each image is kept once**, named by its content's hash (`/tfp/newsletters/assets/<hash>`), however many pages show it, and only uploaded if the archive doesn't have it.
@@ -155,7 +159,7 @@ curl -H "x-api-key: dqcd_…" "http://localhost:3001/api/v1/datasets/tfp-bills/r
 
 ### Keys
 
-Every request needs a key, in the `x-api-key` header. Keys are made on the **API Keys** page (`/dashboard/keys`), which anyone who can sign in can use:
+Every request needs a key, in the `x-api-key` header. Keys are made on the **API Keys** page (`/dashboard/keys`), which admins can use:
 
 - **A key is shown once**, when it's made. The database keeps only its hash, and the page lists each key by its name and first characters (`dqcd_` and six more).
 - **Give each app its own key**, named for it, so one can be revoked without breaking the others. A key can expire after 30, 90 or 365 days, or never.
@@ -223,7 +227,7 @@ flowchart LR
 ```
 
 - **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportFilesRepository`, `ImportMappingsRepository`, `ImportRunsRepository`, `NewsletterArchiveRepository` (the newsletter copies and their images), `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
-- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_auth_middleware` first, then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`. The public newsletter list's has only its repository's.
+- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_admin_middleware` first (401 without a session, 403 for anyone who isn't an admin), then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`. The public newsletter list's has only its repository's.
 - **Code that isn't a server function makes the repositories it needs** from `db`: the API's datasets, the jobs' work, and the `job` command, as the site's feed does. Services take theirs as arguments instead (the job runner, the imports and their destinations), so a server function can pass its own.
 - **The resources bucket** ([`storage.server.ts`](src/server/storage.server.ts)) isn't a repository: server functions get it with `requireResourceStorage()`, as the site's media functions get theirs. The newsletter archive's uploads and pages ([`src/server/newsletters/`](src/server/newsletters)) take it and the repository as arguments, as services do.
 - **Better Auth** reads and writes its own tables: signing in, through `@dqc/auth`, and making and checking API keys, through [`api-keys.server.ts`](src/server/api-keys.server.ts).
@@ -245,7 +249,7 @@ apps/data/
     ├── components/           Header, Footer, NotFound, the CSV and newsletter uploaders and an import run's item
     ├── lib/                  The app's name, the states, TFP's value lists, the jobs, and what the Imports and
     │                         Newsletters pages share (safe for the browser)
-    ├── routes/               File routes: login, the dashboard, imports, newsletters, API keys and jobs (under
+    ├── routes/               File routes: login, the dashboard, imports, newsletters, API keys, jobs and users (under
     │                         _authenticated), api/auth, api/health, the API under api/v1, and the public newsletter
     │                         archive under tfp/newsletters
     ├── server/
@@ -281,14 +285,17 @@ Production runs the image built from the [`Dockerfile`](Dockerfile), in the same
 5. **Its environment**, below.
 6. **Its domain**, e.g. `data.dqc.dev`, pointed at container port **3000**, with HTTPS. The newsletter archive's links are on it, e.g. `https://data.dqc.dev/tfp/newsletters`, so keep it once they're shared.
 
-| Variables            | Value                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`, `PORT`   | Set by the image (`production`, `3000`)                                                                                     |
-| `DATABASE_URL`       | The data platform's database, never the site's                                                                              |
-| `BETTER_AUTH_URL`    | The public origin, e.g. `https://data.dqc.dev`                                                                              |
-| `BETTER_AUTH_SECRET` | A long random value of its own, e.g. `openssl rand -base64 32`                                                              |
-| `DQC_*`              | The data platform's sign-in application: its client and endpoints                                                           |
-| `S3_*`               | The resources bucket and its credentials (see `.env.example`). `S3_CORS_ORIGINS` (e.g. `https://data.dqc.dev`) is optional. |
+| Variables                                          | Value                                                                                                                                                                  |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `PORT`                                 | Set by the image (`production`, `3000`)                                                                                                                                |
+| `DATABASE_URL`                                     | The data platform's database, never the site's                                                                                                                         |
+| `BETTER_AUTH_URL`                                  | The public origin, e.g. `https://data.dqc.dev`                                                                                                                         |
+| `BETTER_AUTH_SECRET`                               | A long random value of its own, e.g. `openssl rand -base64 32`                                                                                                         |
+| `DQC_*`                                            | The data platform's sign-in application: its client and endpoints                                                                                                      |
+| `RESEND_SECRET_KEY`, `EMAIL_FROM`                  | Resend's API key, and the sign-in emails' sender, e.g. `"DQC Data <no-reply@dqc.dev>"`, on a domain verified in Resend. Without them, there's no email sign-in.        |
+| `VITE_CLOUDFLARE_SITEKEY`, `CLOUDFLARE_SECRET_KEY` | A Turnstile widget's keys, with the data platform's domain in its hostnames (the site's widget can take it too). Without them, the email form has only its rate limit. |
+| `AUTH_IP_HEADER`                                   | Optional: `cf-connecting-ip` if Cloudflare proxies the domain and the server can't be reached around it (see [`@dqc/auth`](../../packages/auth/README.md#magic-links)) |
+| `S3_*`                                             | The resources bucket and its credentials (see `.env.example`). `S3_CORS_ORIGINS` (e.g. `https://data.dqc.dev`) is optional.                                            |
 
 ### Trying the image locally
 

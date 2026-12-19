@@ -50,6 +50,7 @@ catalog:
   pg: ^8.23.0
   react: ^19.3.0
   react-dom: ^19.3.0
+  resend: ^6.9.2
   tailwindcss: ^4.3.3
   tsx: ^4.23.15
   typescript: ^7.0.2

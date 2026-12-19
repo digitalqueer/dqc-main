@@ -33,6 +33,7 @@ import { Route as AuthenticatedDashboardPagesRouteRouteImport } from './routes/_
 import { Route as AuthenticatedDashboardPostsRouteRouteImport } from './routes/_authenticated/dashboard/posts/route'
 import { Route as AuthenticatedDashboardProjectsRouteRouteImport } from './routes/_authenticated/dashboard/projects/route'
 import { Route as AuthenticatedDashboardTeamRouteRouteImport } from './routes/_authenticated/dashboard/team/route'
+import { Route as AuthenticatedDashboardUsersRouteImport } from './routes/_authenticated/dashboard/users'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthenticatedDashboardMediaIndexRouteImport } from './routes/_authenticated/dashboard/media/index'
 import { Route as AuthenticatedDashboardPagesIndexRouteImport } from './routes/_authenticated/dashboard/pages/index'
@@ -171,6 +172,12 @@ const AuthenticatedDashboardTeamRouteRoute =
     path: '/team',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
+const AuthenticatedDashboardUsersRoute =
+  AuthenticatedDashboardUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -260,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/projects': typeof AuthenticatedDashboardProjectsRouteRouteWithChildren
   '/dashboard/team': typeof AuthenticatedDashboardTeamRouteRouteWithChildren
   '/dashboard/menu': typeof AuthenticatedDashboardMenuRoute
+  '/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/pages/$pageId': typeof AuthenticatedDashboardPagesPageIdRoute
@@ -288,6 +296,7 @@ export interface FileRoutesByTo {
   '/statements': typeof StatementsIndexRoute
   '/thoughts': typeof ThoughtsIndexRoute
   '/dashboard/menu': typeof AuthenticatedDashboardMenuRoute
+  '/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/pages/$pageId': typeof AuthenticatedDashboardPagesPageIdRoute
@@ -326,6 +335,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/projects': typeof AuthenticatedDashboardProjectsRouteRouteWithChildren
   '/_authenticated/dashboard/team': typeof AuthenticatedDashboardTeamRouteRouteWithChildren
   '/_authenticated/dashboard/menu': typeof AuthenticatedDashboardMenuRoute
+  '/_authenticated/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/dashboard/pages/$pageId': typeof AuthenticatedDashboardPagesPageIdRoute
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/dashboard/projects'
     | '/dashboard/team'
     | '/dashboard/menu'
+    | '/dashboard/users'
     | '/api/auth/$'
     | '/dashboard/'
     | '/dashboard/pages/$pageId'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/statements'
     | '/thoughts'
     | '/dashboard/menu'
+    | '/dashboard/users'
     | '/api/auth/$'
     | '/dashboard'
     | '/dashboard/pages/$pageId'
@@ -429,6 +441,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/projects'
     | '/_authenticated/dashboard/team'
     | '/_authenticated/dashboard/menu'
+    | '/_authenticated/dashboard/users'
     | '/api/auth/$'
     | '/_authenticated/dashboard/'
     | '/_authenticated/dashboard/pages/$pageId'
@@ -626,6 +639,13 @@ declare module '@tanstack/react-router' {
       path: '/team'
       fullPath: '/dashboard/team'
       preLoaderRoute: typeof AuthenticatedDashboardTeamRouteRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
+    '/_authenticated/dashboard/users': {
+      id: '/_authenticated/dashboard/users'
+      path: '/users'
+      fullPath: '/dashboard/users'
+      preLoaderRoute: typeof AuthenticatedDashboardUsersRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
     '/api/auth/$': {
@@ -827,6 +847,7 @@ interface AuthenticatedDashboardRouteRouteChildren {
   AuthenticatedDashboardProjectsRouteRoute: typeof AuthenticatedDashboardProjectsRouteRouteWithChildren
   AuthenticatedDashboardTeamRouteRoute: typeof AuthenticatedDashboardTeamRouteRouteWithChildren
   AuthenticatedDashboardMenuRoute: typeof AuthenticatedDashboardMenuRoute
+  AuthenticatedDashboardUsersRoute: typeof AuthenticatedDashboardUsersRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedDashboardMediaIndexRoute: typeof AuthenticatedDashboardMediaIndexRoute
   AuthenticatedDashboardRequestsIndexRoute: typeof AuthenticatedDashboardRequestsIndexRoute
@@ -843,6 +864,7 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
     AuthenticatedDashboardTeamRouteRoute:
       AuthenticatedDashboardTeamRouteRouteWithChildren,
     AuthenticatedDashboardMenuRoute: AuthenticatedDashboardMenuRoute,
+    AuthenticatedDashboardUsersRoute: AuthenticatedDashboardUsersRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
     AuthenticatedDashboardMediaIndexRoute:
       AuthenticatedDashboardMediaIndexRoute,

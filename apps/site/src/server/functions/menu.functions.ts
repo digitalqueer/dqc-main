@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import {
@@ -22,7 +22,7 @@ export const getMenu = createServerFn({ method: "GET" })
 
 /** The menu form: every item as it's saved, and the pages it can link to. */
 export const getMenuEditor = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, menu_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, menu_middleware, pages_middleware])
   .handler(async ({ context }) => {
     const [rows, pages] = await Promise.all([
       context.menu.listMenuItems(),
@@ -45,7 +45,7 @@ export const getMenuEditor = createServerFn({ method: "GET" })
 
 /** Replaces the menu. Labels and links are stored trimmed; blank is null. */
 export const saveMenu = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, menu_middleware, pages_middleware])
+  .middleware([ensure_admin_middleware, menu_middleware, pages_middleware])
   .validator(menuSchema)
   .handler(async ({ context, data }) => {
     const page_ids = new Set(await context.pages.listPageIds());

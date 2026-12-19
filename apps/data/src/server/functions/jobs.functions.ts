@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { Cron } from "croner";
 import * as z from "zod";
@@ -15,7 +15,7 @@ const RECENT_RUNS = 20;
  * interrupted first.
  */
 export const getJobs = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, job_runs_middleware])
+  .middleware([ensure_admin_middleware, job_runs_middleware])
   .handler(async ({ context }) => {
     await markInterruptedRuns(context.jobRuns);
     const [latest, runs] = await Promise.all([
@@ -38,7 +38,7 @@ export const getJobs = createServerFn({ method: "GET" })
  * started; the Jobs page follows it from there. "busy": it's already running.
  */
 export const runJobNow = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, job_runs_middleware])
+  .middleware([ensure_admin_middleware, job_runs_middleware])
   .validator(z.object({ name: z.enum(JOB_NAMES) }))
   .handler(async ({ context, data }) => {
     const started = await startJob(context.jobRuns, data.name, {

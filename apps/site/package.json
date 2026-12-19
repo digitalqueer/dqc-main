@@ -43,7 +43,7 @@
     "pg": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "resend": "^6.9.2",
+    "resend": "catalog:",
     "satori": "^0.63.2",
     "slugify": "^1.6.9",
     "tailwindcss": "catalog:",

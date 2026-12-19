@@ -19,6 +19,7 @@ import { Route as AuthenticatedDashboardImportsRouteRouteImport } from './routes
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard/jobs'
 import { Route as AuthenticatedDashboardKeysRouteImport } from './routes/_authenticated/dashboard/keys'
 import { Route as AuthenticatedDashboardNewslettersRouteRouteImport } from './routes/_authenticated/dashboard/newsletters/route'
+import { Route as AuthenticatedDashboardUsersRouteImport } from './routes/_authenticated/dashboard/users'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as TfpNewslettersIndexRouteImport } from './routes/tfp/newsletters/index'
@@ -85,6 +86,12 @@ const AuthenticatedDashboardNewslettersRouteRoute =
   AuthenticatedDashboardNewslettersRouteRouteImport.update({
     id: '/newsletters',
     path: '/newsletters',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
+const AuthenticatedDashboardUsersRoute =
+  AuthenticatedDashboardUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -164,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
+  '/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
@@ -184,6 +192,7 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
+  '/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
@@ -209,6 +218,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
+  '/_authenticated/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/dashboard/newsletters'
     | '/dashboard/jobs'
     | '/dashboard/keys'
+    | '/dashboard/users'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/tfp/newsletters/$slug'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/dashboard/jobs'
     | '/dashboard/keys'
+    | '/dashboard/users'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/tfp/newsletters/$slug'
@@ -278,6 +290,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/newsletters'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/keys'
+    | '/_authenticated/dashboard/users'
     | '/api/auth/$'
     | '/api/v1/$'
     | '/tfp/newsletters/$slug'
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/newsletters'
       fullPath: '/dashboard/newsletters'
       preLoaderRoute: typeof AuthenticatedDashboardNewslettersRouteRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
+    '/_authenticated/dashboard/users': {
+      id: '/_authenticated/dashboard/users'
+      path: '/users'
+      fullPath: '/dashboard/users'
+      preLoaderRoute: typeof AuthenticatedDashboardUsersRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
     '/api/auth/$': {
@@ -508,6 +528,7 @@ interface AuthenticatedDashboardRouteRouteChildren {
   AuthenticatedDashboardNewslettersRouteRoute: typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardKeysRoute: typeof AuthenticatedDashboardKeysRoute
+  AuthenticatedDashboardUsersRoute: typeof AuthenticatedDashboardUsersRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
 }
 
@@ -519,6 +540,7 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
       AuthenticatedDashboardNewslettersRouteRouteWithChildren,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardKeysRoute: AuthenticatedDashboardKeysRoute,
+    AuthenticatedDashboardUsersRoute: AuthenticatedDashboardUsersRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
   }
 

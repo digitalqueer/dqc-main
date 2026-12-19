@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -16,7 +16,7 @@ import { team_middleware } from "@/server/middleware/team.middleware";
 
 /** Everyone, in order, with their bio's publish status (not the bios). */
 export const listTeamMembers = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .handler(async ({ context }) => {
     const rows = await context.team.listTeamMembers();
     return rows.map(({ id, name, pronouns, ...bio }) => ({
@@ -28,12 +28,12 @@ export const listTeamMembers = createServerFn({ method: "GET" })
   });
 
 export const createTeamMember = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberInputSchema)
   .handler(({ context, data }) => context.team.createTeamMember(data));
 
 export const updateTeamMember = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberUpdateSchema)
   .handler(async ({ context, data: { id, ...details } }) => {
     const member = await context.team.updateTeamMember(id, details);
@@ -42,7 +42,7 @@ export const updateTeamMember = createServerFn({ method: "POST" })
   });
 
 export const deleteTeamMember = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberIdSchema)
   .handler(async ({ context, data }) => {
     const member = await context.team.deleteTeamMember(data.id);
@@ -51,7 +51,7 @@ export const deleteTeamMember = createServerFn({ method: "POST" })
   });
 
 export const reorderTeamMembers = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamReorderSchema)
   .handler(async ({ context, data }) => {
     await context.team.reorderTeamMembers(data.ids);
@@ -60,7 +60,7 @@ export const reorderTeamMembers = createServerFn({ method: "POST" })
 
 /** Editor: the member, their saved draft bio, and its publish status. */
 export const getBioEditor = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberIdSchema)
   .handler(async ({ context, data }) => {
     const row = await context.team.getTeamMember(data.id);
@@ -73,7 +73,7 @@ export const getBioEditor = createServerFn({ method: "GET" })
   });
 
 export const saveBioDraft = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberBioSchema)
   .handler(async ({ context, data }) => {
     const row = await context.team.saveBioDraft(data.id, data.content);
@@ -82,7 +82,7 @@ export const saveBioDraft = createServerFn({ method: "POST" })
   });
 
 export const publishBio = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberBioSchema)
   .handler(async ({ context, data }) => {
     if (!hasRichTextContent(data.content)) {
@@ -95,7 +95,7 @@ export const publishBio = createServerFn({ method: "POST" })
   });
 
 export const unpublishBio = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, team_middleware])
+  .middleware([ensure_admin_middleware, team_middleware])
   .validator(teamMemberIdSchema)
   .handler(async ({ context, data }) => {
     const row = await context.team.unpublishBio(data.id);

@@ -2,7 +2,7 @@
   "name": "@dqc/auth",
   "private": true,
   "type": "module",
-  "description": "Signing in to DQC's apps: Better Auth with DQC's sign-in service, its tables, the session middleware and the sign-in button. Apps use the source as it is (there's no build step); see its README.",
+  "description": "Signing in to DQC's apps: Better Auth with DQC's sign-in service and magic links, roles from the admin plugin, its tables, the middleware and guards, the sign-in page and the Users page. Apps use the source as it is (there's no build step); see its README.",
   "exports": {
     "./schema": "./src/schema.server.ts",
     "./server": "./src/auth.server.ts",
@@ -10,13 +10,17 @@
     "./functions": "./src/auth.functions.ts",
     "./guard": "./src/guard.ts",
     "./client": "./src/auth-client.ts",
-    "./login": "./src/login.tsx"
+    "./login": "./src/login.tsx",
+    "./users": "./src/users.tsx",
+    "./shared": "./src/shared.ts",
+    "./styles.css": "./src/styles.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "catalog:",
+    "@dqc/email": "workspace:*",
     "@dqc/ui": "workspace:*",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
@@ -28,7 +32,8 @@
   "peerDependencies": {
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
-    "react": "catalog:"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@tanstack/react-router": "catalog:",
@@ -36,7 +41,9 @@
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:"
   }
 }

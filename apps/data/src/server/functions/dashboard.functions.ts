@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { toImportRunView } from "@/server/imports/import.server";
 import { import_runs_middleware } from "@/server/middleware/import-runs.middleware";
@@ -10,7 +10,7 @@ const RECENT_IMPORTS = 5;
 /** The dashboard's data: what the TFP archive holds, and the latest imports. */
 export const getDashboard = createServerFn({ method: "GET" })
   .middleware([
-    ensure_auth_middleware,
+    ensure_admin_middleware,
     tfp_archive_middleware,
     import_runs_middleware,
   ])

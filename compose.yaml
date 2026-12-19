@@ -11,6 +11,8 @@
 #             platform's resources (CSV files to import); console at
 #             http://localhost:9001
 #   imgproxy  renders media straight from the bucket
+#   mailpit   catches the emails both apps send (sign-in links); read them at
+#             http://localhost:8025
 #
 # The repository is mounted into the apps' services, so edits hot-reload. Each
 # app still reads the rest of its settings (BETTER_AUTH_*, DQC_*, ...) from its
@@ -21,8 +23,9 @@
 # To run a dev server on the host instead, start only what it needs (e.g.
 # `docker compose up postgres`) and point DATABASE_URL in the app's .env at it.
 #
-# Host ports can be moved with POSTGRES_PORT, S3_PORT, S3_CONSOLE_PORT and
-# IMGPROXY_PORT (set them in the shell or in a .env next to this file).
+# Host ports can be moved with POSTGRES_PORT, S3_PORT, S3_CONSOLE_PORT,
+# IMGPROXY_PORT and MAILPIT_PORT (set them in the shell or in a .env next to
+# this file).
 # `docker compose down -v` deletes the databases, the uploaded files and the
 # installed node_modules.
 
@@ -49,6 +52,7 @@ x-workspace-volumes: &workspace-volumes
   - ui-node-modules:/app/packages/ui/node_modules
   - auth-node-modules:/app/packages/auth/node_modules
   - data-contract-node-modules:/app/packages/data-contract/node_modules
+  - email-node-modules:/app/packages/email/node_modules
   # pnpm's store and npm's cache, for the install service; the apps don't use
   # them, but one list is simpler than two.
   - pnpm-store:/pnpm-store
@@ -88,6 +92,8 @@ services:
       # The data platform, for the Table block. Its key (DATA_API_KEY) comes
       # from apps/site/.env: make one at http://localhost:3001/dashboard/keys.
       DATA_API_URL: http://data:3001
+      # Emails go to Mailpit, not Resend, even with RESEND_SECRET_KEY set.
+      MAILPIT_URL: http://mailpit:8025
     depends_on:
       install:
         condition: service_completed_successfully
@@ -96,6 +102,8 @@ services:
       rustfs:
         condition: service_healthy
       imgproxy:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
 
   data:
@@ -120,12 +128,16 @@ services:
       S3_SECRET_ACCESS_KEY: *s3-secret-key
       # Pages allowed to upload to the bucket (apps/data/docker/setup-bucket.mjs).
       S3_CORS_ORIGINS: http://localhost:3001
+      # Emails go to Mailpit, not Resend, even with RESEND_SECRET_KEY set.
+      MAILPIT_URL: http://mailpit:8025
     depends_on:
       install:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
       rustfs:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
 
   postgres:
@@ -189,6 +201,19 @@ services:
       timeout: 5s
       retries: 30
 
+  # The apps hand it their emails over its HTTP API (MAILPIT_URL), and it shows
+  # them at http://localhost:8025 instead of sending them. Its SMTP port isn't
+  # published: nothing here uses it. Messages are kept until it restarts.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
 volumes:
   node-modules:
   site-node-modules:
@@ -196,6 +221,7 @@ volumes:
   ui-node-modules:
   auth-node-modules:
   data-contract-node-modules:
+  email-node-modules:
   pnpm-store:
   npm-cache:
   postgres-data:

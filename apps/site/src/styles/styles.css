@@ -1,6 +1,8 @@
 /* The shared look (Tailwind, fonts, theme, base styles) comes from @dqc/ui;
    what follows is the site's own. */
 @import "@dqc/ui/styles.css";
+/* The sign-in and Users pages' classes (@dqc/auth). */
+@import "@dqc/auth/styles.css";
 
 /* Rich text (RichTextEditor / RichTextRenderer): inline code is shown as a
    chip, so drop the typography plugin's decorative backticks. Unlayered, so it
