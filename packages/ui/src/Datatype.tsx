@@ -34,12 +34,20 @@ const barWidth = (stretch: number) => 0.0077 * stretch - 0.275;
 const lineStep = (stretch: number) => 0.007 * stretch - 0.25;
 /** What a line's box has after its last point. */
 const lineTail = (stretch: number) => 0.028 + 0.00056 * (stretch - 50);
+/** How far a line's first point is from the start of its box. */
+const LINE_START = 0.01625;
 /** The most points one `{l:…}` takes; a longer line is drawn in pieces. */
 const LINE_MAX_POINTS = 20;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 const round = (value: number) => Math.round(value * 1000) / 1000;
+/**
+ * A font-stretch the browser draws as given: browsers keep it in quarter
+ * percents (55.1% is drawn at 55%), and a layout worked out for 55.1% puts
+ * a line's later pieces a little off its earlier ones.
+ */
+const drawableStretch = (stretch: number) => Math.round(stretch * 4) / 4;
 
 /**
  * `value` as a Datatype level, out of `max`: a whole number from 0 to 100.
@@ -72,7 +80,7 @@ interface Layout {
 
 /** A stretch for `count` bars about `aspect` times as wide as they're tall. */
 function barsLayout(count: number, aspect: number): Layout {
-  const stretch = round(
+  const stretch = drawableStretch(
     clamp((aspect / count + 0.275) / 0.0077, BAR_STRETCH_MIN, STRETCH_MAX),
   );
   return { stretch, width: round(count * barWidth(stretch)) };
@@ -81,7 +89,7 @@ function barsLayout(count: number, aspect: number): Layout {
 /** A stretch for a line through `points` points, about `aspect` times as wide as it's tall. */
 function lineLayout(points: number, aspect: number): Layout {
   const steps = Math.max(1, points - 1);
-  const stretch = round(
+  const stretch = drawableStretch(
     clamp(
       ((aspect - lineTail(100)) / steps + 0.25) / 0.007,
       STRETCH_MIN,
@@ -110,8 +118,9 @@ function fitStyle(max_size: string, wide: Layout, narrow?: Layout) {
 interface DatatypeSparklineProps {
   /**
    * The points, oldest first and evenly spaced. A null has no value (say, a
-   * day's bounce rate when nobody visited): the line breaks there. Fewer than
-   * two points draws nothing.
+   * day's bounce rate when nobody visited): the line runs straight across it
+   * from the value before to the value after, and starts later or ends
+   * sooner for nulls at the ends. Fewer than two points draws nothing.
    */
   values: readonly (number | null)[];
   /** The value at the top of the line's box (default: the largest). */
@@ -126,36 +135,42 @@ interface DatatypeSparklineProps {
 }
 
 /**
- * The pieces of a line through `values`, each at most LINE_MAX_POINTS long
- * and starting at its first point's index. A run of values longer than that
- * is split into pieces that share their end points; a null ends a run.
+ * The line's levels out of `top`, from its first value to its last (`first`
+ * is that value's index). A null between two values takes its place on the
+ * straight line between them.
  */
-function linePieces(values: readonly (number | null)[], top: number) {
+function lineLevels(values: readonly (number | null)[], top: number) {
+  const known = values.flatMap((value, index) =>
+    value === null ? [] : [{ index, level: datatypeLevel(value, top) }],
+  );
+  if (known.length === 0) return null;
+  const levels: number[] = [known[0].level];
+  for (let k = 1; k < known.length; k++) {
+    const from = known[k - 1];
+    const to = known[k];
+    for (let index = from.index + 1; index <= to.index; index++) {
+      const along = (index - from.index) / (to.index - from.index);
+      levels.push(Math.round(from.level + (to.level - from.level) * along));
+    }
+  }
+  return { first: known[0].index, levels };
+}
+
+/**
+ * A line too long for one `{l:…}`, in pieces of at most LINE_MAX_POINTS
+ * points, each with its first point's index. Each piece starts a step before
+ * the last one ends, so the two draw the step between their shared points
+ * alike.
+ */
+function linePieces(levels: readonly number[]) {
   const pieces: { start: number; levels: number[] }[] = [];
-  let start = 0;
-  while (start < values.length) {
-    if (values[start] === null) {
-      start += 1;
-      continue;
-    }
-    let end = start + 1;
-    while (
-      end < values.length &&
-      values[end] !== null &&
-      end - start < LINE_MAX_POINTS
-    ) {
-      end += 1;
-    }
+  for (let start = 0; ; start += LINE_MAX_POINTS - 2) {
     pieces.push({
       start,
-      levels: values
-        .slice(start, end)
-        .map((value) => datatypeLevel(value ?? 0, top)),
+      levels: levels.slice(start, start + LINE_MAX_POINTS),
     });
-    // A piece cut short by the limit hands its last point to the next.
-    start = end < values.length && values[end] !== null ? end - 1 : end;
+    if (start + LINE_MAX_POINTS >= levels.length) return pieces;
   }
-  return pieces;
 }
 
 /**
@@ -172,8 +187,12 @@ export function DatatypeSparkline({
 }: DatatypeSparklineProps) {
   if (values.length < 2) return null;
   const top = max ?? Math.max(0, ...values.filter((value) => value !== null));
+  const line = lineLevels(values, top);
   const layout = lineLayout(values.length, aspect);
   const step = lineStep(layout.stretch);
+  const pieces = line ? linePieces(line.levels) : [];
+  // Where a point sits across the chart, in em, by its index in `values`.
+  const x = (index: number) => LINE_START + index * step;
 
   return (
     <div className={cn("@container", className)}>
@@ -186,17 +205,33 @@ export function DatatypeSparkline({
           width: `${layout.width}em`,
         }}
       >
-        {/* Each piece starts where its first point belongs, so a gap stays
-            as wide as the points missing from it. */}
-        {linePieces(values, top).map(({ start, levels }) => (
-          <span
-            key={start}
-            className="absolute top-0"
-            style={{ left: `${round(start * step)}em` }}
-          >
-            {`{l:${levels.join(",")}}`}
-          </span>
-        ))}
+        {line &&
+          pieces.map((piece, index) => {
+            // A piece's ends are drawn as ends, not as corners, so where two
+            // pieces meet each is cut off halfway along the step they both
+            // draw, and neither end shows.
+            const start = line.first + piece.start;
+            const end = start + piece.levels.length - 1;
+            const from = index > 0 ? x(start + 0.5) : x(start) - 0.1;
+            const to = index < pieces.length - 1 ? x(end - 0.5) : x(end) + 0.1;
+            return (
+              <span
+                key={start}
+                className="absolute top-0 h-full overflow-hidden"
+                style={{
+                  left: `${round(from)}em`,
+                  width: `${round(to - from)}em`,
+                }}
+              >
+                <span
+                  className="absolute top-0"
+                  style={{ left: `${round(x(start) - LINE_START - from)}em` }}
+                >
+                  {`{l:${piece.levels.join(",")}}`}
+                </span>
+              </span>
+            );
+          })}
       </span>
     </div>
   );
