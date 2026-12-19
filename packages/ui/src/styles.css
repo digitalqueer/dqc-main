@@ -1,9 +1,11 @@
 /*
  * DQC's look, for every app: Tailwind, the typography plugin, the Nudica
- * fonts, the theme and the base styles. An app's stylesheet imports this
- * first (`@import "@dqc/ui/styles.css";`), then adds its own rules.
+ * fonts, the Datatype chart font, the theme and the base styles. An app's
+ * stylesheet imports this first (`@import "@dqc/ui/styles.css";`), then adds
+ * its own rules.
  */
 @import "./nudica.css";
+@import "./datatype.css";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
@@ -65,4 +67,8 @@ h6 {
   --font-mono:
     "Nudica Mono", source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;
+  /* A chart's one series (text-chart, bg-chart), and the mark under the
+     pointer or keyboard. The blue clears 3:1 on the dark pages. */
+  --color-chart: #338ced;
+  --color-chart-highlight: #7db8f5;
 }

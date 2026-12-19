@@ -61,5 +61,14 @@ export function getServerEnv() {
       url: process.env.DATA_API_URL ?? "",
       key: process.env.DATA_API_KEY ?? "",
     },
+    // Plausible's Stats API, for the dashboard's Analytics page (a site with
+    // analytics in lib/sites.ts). The key is a Stats API key from Plausible's
+    // Settings > API Keys, made in the team that has the site; it stays on
+    // the server. The URL is optional: the site's Plausible origin by default,
+    // or e.g. an internal address the server can reach it at.
+    plausible: {
+      apiKey: process.env.PLAUSIBLE_API_KEY ?? "",
+      apiUrl: process.env.PLAUSIBLE_API_URL ?? "",
+    },
   };
 }

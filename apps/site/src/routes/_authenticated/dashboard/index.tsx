@@ -1,7 +1,11 @@
 import Divider from "@dqc/ui/Divider";
 import Link from "@dqc/ui/Link";
 import Main from "@dqc/ui/Main";
-import { createFileRoute, Link as TanstackLink } from "@tanstack/react-router";
+import {
+  Await,
+  createFileRoute,
+  Link as TanstackLink,
+} from "@tanstack/react-router";
 import {
   ChartLineIcon,
   FilesIcon,
@@ -16,13 +20,18 @@ import {
   RssIcon,
   UsersIcon,
 } from "lucide-react";
+import { AnalyticsFigures } from "@/components/analytics/AnalyticsFigures";
+import { AnalyticsProblem } from "@/components/analytics/AnalyticsProblem";
+import { datatypeFontPreload } from "@/components/analytics/datatype-font";
 import {
   ContactRequestItem,
   useContactRequestActions,
 } from "@/components/ContactRequestItem";
 import { PostSummaryItem } from "@/components/PostSummaryItem";
+import { ANALYTICS_PERIODS, DEFAULT_ANALYTICS_PERIOD } from "@/lib/analytics";
 import { projectDates } from "@/lib/projects";
 import { getSite, siteTitle } from "@/lib/site";
+import { getAnalytics } from "@/server/functions/analytics.functions";
 import { getContactRequestOverview } from "@/server/functions/contact.functions";
 import { listRecentlyEditedPosts } from "@/server/functions/posts.functions";
 import { listActiveProjects } from "@/server/functions/projects.functions";
@@ -30,6 +39,11 @@ import { listTeamMembers } from "@/server/functions/team.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   loader: async () => {
+    // Not awaited: the page shows without waiting for Plausible, and the
+    // figures follow when they're in.
+    const analytics = getSite().analytics
+      ? getAnalytics({ data: { period: DEFAULT_ANALYTICS_PERIOD } })
+      : null;
     const [requests, recent_posts, active_projects, team] = await Promise.all([
       // The newest messages from the contact form not yet marked read.
       getContactRequestOverview({ data: { limit: 3 } }),
@@ -39,18 +53,18 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
       listActiveProjects({ data: { limit: 3 } }),
       listTeamMembers(),
     ]);
-    return { requests, recent_posts, active_projects, team };
+    return { requests, recent_posts, active_projects, team, analytics };
   },
   head: () => ({
     meta: [{ title: siteTitle("Dashboard") }],
+    links: getSite().analytics ? [datatypeFontPreload] : [],
   }),
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { user } = Route.useRouteContext();
-  const { analytics } = getSite();
-  const { requests, recent_posts, active_projects, team } =
+  const { requests, recent_posts, active_projects, team, analytics } =
     Route.useLoaderData();
   const request_actions = useContactRequestActions();
 
@@ -78,15 +92,9 @@ function RouteComponent() {
           <span>Users</span>
         </Link>
         {analytics && (
-          <Link
-            href={`${analytics.origin}/${analytics.domain}`}
-            target="_blank"
-            rel="noreferrer"
-            size="icon"
-            title="View analytics"
-          >
+          <Link to="/dashboard/analytics">
             <ChartLineIcon strokeWidth={1.5} size={16} aria-hidden />
-            <span className="sr-only">View analytics (opens in a new tab)</span>
+            <span>Analytics</span>
           </Link>
         )}
         <Link to="/" size="icon" title="Return to the site">
@@ -95,6 +103,45 @@ function RouteComponent() {
         </Link>
       </nav>
       <p className="-mt-4 text-sm text-neutral-300">Signed in as {user.name}</p>
+      {analytics && (
+        <>
+          <section className="flex flex-col gap-4">
+            <h2 className="text-2xl font-semibold text-neutral-300 hover:underline">
+              <TanstackLink to="/dashboard/analytics">
+                <ChartLineIcon
+                  strokeWidth={1.5}
+                  size={20}
+                  aria-hidden
+                  className="-mt-1 mr-2 inline"
+                />
+                Analytics
+              </TanstackLink>
+            </h2>
+            <h3 className="text-lg font-semibold">
+              {ANALYTICS_PERIODS[DEFAULT_ANALYTICS_PERIOD].label}
+            </h3>
+            <Await
+              promise={analytics}
+              fallback={
+                <p className="text-neutral-300 italic">Loading the figures…</p>
+              }
+            >
+              {(result) =>
+                result.status === "ok" ? (
+                  <AnalyticsFigures report={result.report} />
+                ) : (
+                  <AnalyticsProblem result={result} />
+                )
+              }
+            </Await>
+            <Link to="/dashboard/analytics">
+              <ChartLineIcon strokeWidth={1.5} size={16} aria-hidden />
+              <span>View All Analytics</span>
+            </Link>
+          </section>
+          <Divider />
+        </>
+      )}
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl font-semibold text-neutral-300 hover:underline">
           <TanstackLink to="/dashboard/requests">
