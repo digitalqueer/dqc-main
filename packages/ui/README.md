@@ -37,10 +37,12 @@ DQC's look, shared by every app. It holds the components (buttons, dialogs, toas
 
 [Datatype](https://github.com/franktisellano/datatype) is a font whose ligatures draw charts: `{b:40}` is a bar 40% of full height, `{l:10,40,25}` a line through those points, `{p:30}` a pie. Values are whole numbers from 0 to 100; anything else is printed as typed. [`Datatype.tsx`](src/Datatype.tsx) turns figures into that text:
 
-- **`DatatypeSparkline`** draws a line through `values` (oldest first; a `null` is a gap), for a trend beside a figure. It has no axes.
+- **`DatatypeSparkline`** draws a line through `values`, for a trend beside a figure. It has no axes. Values are oldest first; a `null` (no value that day) is crossed by a straight line from the value before to the value after, and nulls at either end start the line later or end it sooner.
 - **`DatatypeBarChart`** draws a bar per datum on a scale from zero to a round number (`niceCeiling`), with a dashed line at the top labeled with it. Hovering a bar, or focusing the chart and using the arrow keys, shows its figure; **Show the numbers** opens them all as a table.
 
-Both fill their container's width. A chart's height is its font size and the font's width axis (`font-stretch`, 50% to 150%) sets how wide each bar or step is, so each picks a width-axis setting for its shape and then the font size that fits the container (`.datatype-fit` in [`datatype.css`](src/datatype.css), with container query units). A bar chart in a container narrower than 30rem draws taller bars where its bar count allows. The sizes they use were measured from Datatype 1.3.0; a new version of the font may need them measured again.
+Both fill their container's width. A chart's height is its font size and the font's width axis (`font-stretch`, 50% to 150%) sets how wide each bar or step is, so each picks a width-axis setting for its shape and then the font size that fits the container (`.datatype-fit` in [`datatype.css`](src/datatype.css), with container query units). A bar chart in a container narrower than 30rem draws taller bars where its bar count allows. The sizes they use were measured from Datatype 1.3.0; a new version of the font may need them measured again. Browsers keep `font-stretch` in quarter percents, so the charts only pick quarter-percent settings: worked out for 55.1% but drawn at 55%, a line's pieces wouldn't meet.
+
+`{l:…}` takes at most 20 points, so a longer line is drawn in pieces. The pieces overlap by one step and each is cut off halfway along it, so where they meet you see one straight step rather than two line ends.
 
 They take their color from the text: `text-chart` (the theme's `--color-chart`, a blue) for a chart's one series, and `text-chart-highlight` for the bar under the pointer. The `datatype` utility class sets text in the font with the ligatures on, so any element can draw one.
 
