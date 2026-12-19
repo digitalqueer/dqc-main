@@ -1,0 +1,56 @@
+/*
+ * Datatype (fonts/datatype; v1.3.0 from github.com/franktisellano/datatype,
+ * under the SIL Open Font License: see OFL.txt and NOTICE.txt there). Its
+ * ligatures draw charts from text: `{b:40}` is a bar, `{l:10,40,25}` a line,
+ * `{p:30}` a pie. Datatype.tsx builds the charts; this is the font and the
+ * rules they use.
+ *
+ * `font-display: block`: while the font loads, a chart's text stays hidden
+ * rather than showing as "{b:40}".
+ */
+@font-face {
+  font-family: "Datatype";
+  src: url("../fonts/datatype/Datatype.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Text set in Datatype. The ligatures must be on and the letters unspaced, or
+   the text shows as typed; headings' uppercase would break it too. */
+@utility datatype {
+  /* Monospace shows the text as typed if the font can't load. */
+  font-family: "Datatype", monospace;
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1;
+  font-variant-ligatures: common-ligatures contextual;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/*
+ * A chart that fills its container's width (an ancestor with
+ * `container-type: inline-size`, Tailwind's `@container`): the font size is
+ * the width over the chart's width in em, up to a maximum. A chart narrower
+ * than 30rem can use another width-axis setting (taller bars), set as
+ * --datatype-narrow-*. Datatype.tsx sets the variables.
+ */
+.datatype-fit {
+  --datatype-width: var(--datatype-wide-width);
+  font-size: min(
+    var(--datatype-max-size),
+    calc(100cqw / var(--datatype-width))
+  );
+  font-stretch: var(--datatype-wide-stretch);
+}
+
+@container (width < 30rem) {
+  .datatype-fit {
+    --datatype-width: var(--datatype-narrow-width, var(--datatype-wide-width));
+    font-stretch: var(--datatype-narrow-stretch, var(--datatype-wide-stretch));
+  }
+}

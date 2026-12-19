@@ -25,20 +25,20 @@ It's one app in the dqc-main monorepo. The [root README](../../README.md) covers
 
 ## Stack
 
-| Concern      | Choice                                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Framework    | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router file routes, server functions), built with Vite and Nitro (`node-server` preset)     |
-| Database     | Postgres, with [Drizzle ORM](https://orm.drizzle.team) (1.0 RC) and drizzle-kit migrations                                                                   |
-| Validation   | Zod 4, shared by forms and server functions                                                                                                                  |
-| Forms        | TanStack Form (`@tanstack/react-form-start`)                                                                                                                 |
-| Rich text    | [Lexical](https://lexical.dev), stored as its JSON editor state                                                                                              |
-| Auth         | [Better Auth](https://better-auth.com) with a generic OAuth provider (DQC's sign-in service), magic links and roles, from [`@dqc/auth`](../../packages/auth) |
-| Media        | Any S3-compatible bucket (RustFS locally), rendered through [imgproxy](https://imgproxy.net)                                                                 |
-| Share images | [satori](https://github.com/vercel/satori) and [resvg](https://github.com/yisibl/resvg-js) (both WebAssembly) draw the link-preview cards                    |
-| Styling      | Tailwind CSS v4 and `@tailwindcss/typography`; the shared look and components come from [`@dqc/ui`](../../packages/ui)                                       |
-| Bot check    | Cloudflare Turnstile on the contact form and the sign-in page's email form                                                                                   |
-| Mail         | Resend: the sign-in emails, written with React Email in [`@dqc/email`](../../packages/email), and the contact form's opt-in                                  |
-| Analytics    | Plausible (self-hosted), loaded from the root route                                                                                                          |
+| Concern      | Choice                                                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework    | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router file routes, server functions), built with Vite and Nitro (`node-server` preset)                                             |
+| Database     | Postgres, with [Drizzle ORM](https://orm.drizzle.team) (1.0 RC) and drizzle-kit migrations                                                                                                           |
+| Validation   | Zod 4, shared by forms and server functions                                                                                                                                                          |
+| Forms        | TanStack Form (`@tanstack/react-form-start`)                                                                                                                                                         |
+| Rich text    | [Lexical](https://lexical.dev), stored as its JSON editor state                                                                                                                                      |
+| Auth         | [Better Auth](https://better-auth.com) with a generic OAuth provider (DQC's sign-in service), magic links and roles, from [`@dqc/auth`](../../packages/auth)                                         |
+| Media        | Any S3-compatible bucket (RustFS locally), rendered through [imgproxy](https://imgproxy.net)                                                                                                         |
+| Share images | [satori](https://github.com/vercel/satori) and [resvg](https://github.com/yisibl/resvg-js) (both WebAssembly) draw the link-preview cards                                                            |
+| Styling      | Tailwind CSS v4 and `@tailwindcss/typography`; the shared look and components come from [`@dqc/ui`](../../packages/ui)                                                                               |
+| Bot check    | Cloudflare Turnstile on the contact form and the sign-in page's email form                                                                                                                           |
+| Mail         | Resend: the sign-in emails, written with React Email in [`@dqc/email`](../../packages/email), and the contact form's opt-in                                                                          |
+| Analytics    | Plausible (self-hosted), loaded from the root route. Its Stats API feeds the dashboard's Analytics page, charted with the [Datatype](https://github.com/franktisellano/datatype) font from `@dqc/ui` |
 
 ## Getting started
 
@@ -108,6 +108,7 @@ See [`.env.example`](.env.example) for every variable, with comments. Server cod
 | `SITE_URL`                                                                                                                       | The public origin for absolute links in link previews and the RSS feed                                                                          | Falls back to `BETTER_AUTH_URL`, then to the request's origin                                                                                                            |
 | `SITE`                                                                                                                           | Which site this deploy is, `dqc` or `dqc3` (see [Sites](#sites))                                                                                | `dqc`                                                                                                                                                                    |
 | `DATA_API_URL`, `DATA_API_KEY`                                                                                                   | The data platform, for the Table block (see [Tables](#tables-from-the-data-platform))                                                           | Tables say they couldn't load; the editor says why                                                                                                                       |
+| `PLAUSIBLE_API_KEY`, `PLAUSIBLE_API_URL`                                                                                         | The dashboard's figures from Plausible (see [Analytics](#analytics)). The URL is optional                                                       | The Analytics page and the dashboard say how to set the key                                                                                                              |
 
 ## Sites
 
@@ -292,7 +293,7 @@ Each request has a `read_at` column: null while it's new, and set when an admin 
 
 Everything under `src/routes/_authenticated/` needs an admin's session (see [Authentication](#authentication)):
 
-- **`/dashboard`:** the three newest contact requests, the three most recently edited posts, the first three active projects, and the team.
+- **`/dashboard`:** the last 30 days' headline figures from Plausible (DQC only; see [Analytics](#analytics)), the three newest contact requests, the three most recently edited posts, the first three active projects, and the team.
 - **`/dashboard/requests`:** the inbox. New requests come first, then read ones 20 to a page. Each can be answered by email, marked read or new, or deleted.
 - **`/dashboard/pages`:** the pages built from blocks (see [Pages](#pages)), and a new page with the + button. **`/dashboard/pages/$pageId`** edits a page's blocks, and its title, slug, description and share card text under Details, where a page can also be deleted.
 - **`/dashboard/menu`:** the header's menu (see [The menu](#the-menu)).
@@ -301,6 +302,7 @@ Everything under `src/routes/_authenticated/` needs an admin's session (see [Aut
 - **`/dashboard/team`:** the people on the About page, in order, the same way. **`/dashboard/team/$memberId`** writes their bio.
 - **`/dashboard/media`:** the media library (see [Media](#media)). Upload images, filter them by tag, and edit each one's alt text, caption and tags. Deleting an image lists the pages that use it first.
 - **`/dashboard/users`:** everyone who has signed in, newest first, 50 to a page, with a search by name or email. Admins can make or remove admins (only people who sign in with DQC can be admins) and ban or unban people, but not change themselves.
+- **`/dashboard/analytics`:** the site's visitors from Plausible for the last 7 days, 30 days or 12 months (see [Analytics](#analytics)).
 
 The admin layout wraps its pages in an `AlertDialogProvider`, so any of them can ask before doing something that can't be undone:
 
@@ -317,6 +319,19 @@ if (
 ```
 
 New admin pages set their crumb (see [Breadcrumbs](#breadcrumbs)). After a change, they call `router.invalidate()` to reload their loader data, and report the result with a toast, as [`ContactRequestItem`](src/components/ContactRequestItem.tsx) does. A loader that throws shows [`ErrorView`](../../packages/ui/src/ErrorView.tsx) with the error's message, so write those messages for the person reading them.
+
+## Analytics
+
+DQC's pages load Plausible's script from `analytics.dqc.dev` (the root route's head, for a site whose profile has `analytics` in [`lib/sites.ts`](src/lib/sites.ts)). The dashboard reads the figures back through Plausible's [Stats API](https://plausible.io/docs/stats-api), so admins see them without signing in to Plausible. DQC3 has no analytics: its dashboard leaves them out.
+
+- **`/dashboard/analytics`** shows the last 7 days, 30 days (the default) or 12 months: visitors, pageviews, bounce rate and visit duration, each against the period before, with its trend. Below that are the visitors per day (per month for 12 months), then the top pages, sources, countries and devices. **Open in Plausible** goes to the same period in Plausible's own dashboard.
+- **`/dashboard`** shows the last 30 days' headline figures. They're loaded after the rest of the page, so a slow Plausible doesn't hold it up.
+
+[`server/plausible.server.ts`](src/server/plausible.server.ts) makes the queries, seven per period: the totals, the trend, four breakdowns and the period before. Plausible works out the dates in the site's time zone; the period before is as many days, ending the day before it starts (for 12 months, the 12 months a year earlier). A period's figures are kept for five minutes, and a failure for 30 seconds. The key (`PLAUSIBLE_API_KEY`) stays on the server, and only admins can call [`getAnalytics`](src/server/functions/analytics.functions.ts). When the figures can't load, the page says why: the key isn't set, Plausible refused it, Plausible didn't answer within 8 seconds, or it rejected the query. The date ranges ("30d", "12mo") need Plausible CE 3.0 or later.
+
+The charts are text set in the [Datatype](https://github.com/franktisellano/datatype) font, which draws a bar from `{b:40}` and a line from `{l:10,40,25}` (see [`@dqc/ui`](../../packages/ui/README.md#charts)). The trends are lines, and the visitors per day are bars on a scale from zero to a round number, with each bar's figure shown on hover or with the arrow keys and all of them under **Show the numbers**. The breakdowns are lists with a bar for each row's share of the period's visitors.
+
+To try it locally, set `PLAUSIBLE_API_KEY` in `.env` to a Stats API key. The dashboard then shows `dqc.dev`'s real figures.
 
 ## Content
 
@@ -542,8 +557,9 @@ Building from the repository in Dokploy (the **Dockerfile** build type) also wor
 - **imgproxy**, reachable from the browser at `IMGPROXY_URL`, since pages load images from it. It must use the same key and salt as the app and be able to read the bucket. One imgproxy can serve DQC and DQC3 (see [Running DQC3](#running-dqc3)). The `imgproxy` service in [`compose.yaml`](../../compose.yaml) shows the settings it needs: `IMGPROXY_USE_S3`, the S3 endpoint and credentials, and `IMGPROXY_ALLOWED_SOURCES`.
 
 - **The data platform**, for the Table block (see [Tables from the data platform](#tables-from-the-data-platform)), reachable from the site's server. Browsers never call it.
+- **Plausible** (DQC only), version 3.0 or later if it's Plausible CE, for the dashboard's figures (see [Analytics](#analytics)). The server calls its Stats API.
 
-The site runs without the bucket and imgproxy: uploads are switched off and pages leave images out. Without the data platform, tables say they couldn't load.
+The site runs without the bucket and imgproxy: uploads are switched off and pages leave images out. Without the data platform, tables say they couldn't load. Without Plausible's key, the dashboard says how to set it.
 
 ### Production environment
 
@@ -561,6 +577,7 @@ The site runs without the bucket and imgproxy: uploads are switched off and page
 | `S3_*`                                                                    | The production bucket and its credentials. `S3_CORS_ORIGINS` (e.g. `https://dqc.dev`) is optional.                                                                     |
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT`, `IMGPROXY_SOURCE_PREFIX` | The public imgproxy URL, and a key and salt that match its own                                                                                                         |
 | `DATA_API_URL`, `DATA_API_KEY`                                            | The data platform's origin, e.g. `https://data.dqc.dev`, and a key made for this site on its API Keys page                                                             |
+| `PLAUSIBLE_API_KEY`                                                       | DQC only: a Stats API key, made in Plausible (Settings > API Keys > New API Key) in the team that has `dqc.dev`                                                        |
 
 Never reuse the fixed development values from `compose.yaml` (the bucket's keys, imgproxy's key and salt) in production.
 

@@ -1,6 +1,6 @@
 # @dqc/ui
 
-DQC's look, shared by every app. It holds the components (buttons, dialogs, toasts, menus, layout, form fields), the TanStack Form hook the forms are built with, the base stylesheet (Tailwind, the typography plugin, the theme) and the Nudica fonts.
+DQC's look, shared by every app. It holds the components (buttons, dialogs, toasts, menus, layout, form fields), the TanStack Form hook the forms are built with, the base stylesheet (Tailwind, the typography plugin, the theme), the Nudica fonts, and charts drawn with the Datatype font.
 
 ## Using it in an app
 
@@ -13,29 +13,43 @@ DQC's look, shared by every app. It holds the components (buttons, dialogs, toas
    .app-only-rule { … }
    ```
 
-   The stylesheet brings in Tailwind, the typography plugin, the fonts and the theme. It also tells Tailwind to scan this package's components, so their classes are generated. Tailwind finds the app's own files from the app.
+   The stylesheet brings in Tailwind, the typography plugin, the fonts (Datatype's included) and the theme. It also tells Tailwind to scan this package's components, so their classes are generated. Tailwind finds the app's own files from the app.
 
 3. **Import components by file name**, as in `import Button from "@dqc/ui/Button";` or `import Dialog from "@dqc/ui/Dialog";`.
 
 ## What it exports
 
-| Import                   | What it is                                                                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@dqc/ui/<Component>`    | One component per file in `src/`: `Button`, `Link`, `Dialog`, `AlertDialog`, `Toast`, `Dropdown`, `Main`, `Breadcrumbs`, `Turnstile` and more |
-| `@dqc/ui/form`           | `useAppForm` and `withForm`, with the field components (`TextField`, `TextAreaField`, `SelectField`) and `Form`, `FormActions`                |
-| `@dqc/ui/useFormFieldId` | A field's element id, unique within its form (`{formId}__{name}`)                                                                             |
-| `@dqc/ui/utils`          | `cn` (class names, merged by tailwind-merge), `closeDialog`, `withoutTrailingSlash` and the `Prettify` type                                   |
-| `@dqc/ui/styles.css`     | The base stylesheet (see above)                                                                                                               |
-| `@dqc/ui/fonts/<file>`   | The Nudica font files. The site's share cards import one with `?base64` to draw text on the server                                            |
+| Import                   | What it is                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@dqc/ui/<Component>`    | One component per file in `src/`: `Button`, `Link`, `Dialog`, `AlertDialog`, `Toast`, `Dropdown`, `Main`, `Breadcrumbs`, `Turnstile` and more              |
+| `@dqc/ui/form`           | `useAppForm` and `withForm`, with the field components (`TextField`, `TextAreaField`, `SelectField`) and `Form`, `FormActions`                             |
+| `@dqc/ui/useFormFieldId` | A field's element id, unique within its form (`{formId}__{name}`)                                                                                          |
+| `@dqc/ui/utils`          | `cn` (class names, merged by tailwind-merge), `closeDialog`, `withoutTrailingSlash` and the `Prettify` type                                                |
+| `@dqc/ui/styles.css`     | The base stylesheet (see above)                                                                                                                            |
+| `@dqc/ui/Datatype`       | Charts drawn with the Datatype font: `DatatypeSparkline` and `DatatypeBarChart`, and the `datatypeLevel` and `niceCeiling` helpers (see [Charts](#charts)) |
+| `@dqc/ui/fonts/<file>`   | The font files. The site's share cards import a Nudica one with `?base64` to draw text on the server, and its dashboard preloads `datatype/Datatype.woff2` |
 
 `Turnstile` is Cloudflare's check that a visitor is human, for public forms: the site's contact form and the sign-in page's email form. Give it the site key and the form's `action`. It hands each token to `on_token`, and `reset()` on its `ref` asks for a new one, which a form needs after each send, since a token works once.
 
 `Main` shows the page's breadcrumbs. A route sets its crumb in `staticData.breadcrumb`, and [`Breadcrumbs.tsx`](src/Breadcrumbs.tsx) adds those options to TanStack Router's types. Any app that imports it gets them.
 
+## Charts
+
+[Datatype](https://github.com/franktisellano/datatype) is a font whose ligatures draw charts: `{b:40}` is a bar 40% of full height, `{l:10,40,25}` a line through those points, `{p:30}` a pie. Values are whole numbers from 0 to 100; anything else is printed as typed. [`Datatype.tsx`](src/Datatype.tsx) turns figures into that text:
+
+- **`DatatypeSparkline`** draws a line through `values` (oldest first; a `null` is a gap), for a trend beside a figure. It has no axes.
+- **`DatatypeBarChart`** draws a bar per datum on a scale from zero to a round number (`niceCeiling`), with a dashed line at the top labeled with it. Hovering a bar, or focusing the chart and using the arrow keys, shows its figure; **Show the numbers** opens them all as a table.
+
+Both fill their container's width. A chart's height is its font size and the font's width axis (`font-stretch`, 50% to 150%) sets how wide each bar or step is, so each picks a width-axis setting for its shape and then the font size that fits the container (`.datatype-fit` in [`datatype.css`](src/datatype.css), with container query units). A bar chart in a container narrower than 30rem draws taller bars where its bar count allows. The sizes they use were measured from Datatype 1.3.0; a new version of the font may need them measured again.
+
+They take their color from the text: `text-chart` (the theme's `--color-chart`, a blue) for a chart's one series, and `text-chart-highlight` for the bar under the pointer. The `datatype` utility class sets text in the font with the ligatures on, so any element can draw one.
+
+The font is [`fonts/datatype/Datatype.woff2`](fonts/datatype), version 1.3.0, under the SIL Open Font License ([`OFL.txt`](fonts/datatype/OFL.txt); its letters come from IBM Plex Mono, see [`NOTICE.txt`](fonts/datatype/NOTICE.txt)). It's `font-display: block`, so a chart stays blank while the font loads rather than showing its text.
+
 ## How it's built
 
 It isn't built. `exports` points at the TypeScript and CSS source, and each app's Vite build compiles the package along with the app's own files. There's no `dist` folder to keep in step. `pnpm typecheck` checks the package on its own.
 
-The fonts are referenced from [`nudica.css`](src/nudica.css) by relative paths. An app's build copies them into its `/assets/` folder with hashed names, and they're served with long-lived cache headers.
+The fonts are referenced from [`nudica.css`](src/nudica.css) and [`datatype.css`](src/datatype.css) by relative paths. An app's build copies them into its `/assets/` folder with hashed names, and they're served with long-lived cache headers.
 
 The form hook's file is called `formHook.ts`, not `form.ts`, because `Form.tsx` sits beside it. macOS's file system ignores case, so the two names would collide.
