@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { apiKeyIdSchema, newApiKeySchema } from "@/lib/api-keys";
@@ -10,7 +10,7 @@ import { api_keys_middleware } from "@/server/middleware/api-keys.middleware";
  * public origin for its example request.
  */
 export const listApiKeys = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, api_keys_middleware])
+  .middleware([ensure_admin_middleware, api_keys_middleware])
   .handler(async ({ context }) => ({
     keys: await context.apiKeys.listApiKeys(),
     api_origin: process.env.BETTER_AUTH_URL ?? "",
@@ -21,7 +21,7 @@ export const listApiKeys = createServerFn({ method: "GET" })
  * key is shown. Better Auth's API key plugin makes it, so no repository.
  */
 export const createApiKey = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware])
+  .middleware([ensure_admin_middleware])
   .validator(newApiKeySchema)
   .handler(({ context, data }) =>
     create({
@@ -33,7 +33,7 @@ export const createApiKey = createServerFn({ method: "POST" })
 
 /** Revokes anyone's key: everyone who can sign in manages every key. */
 export const revokeApiKey = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, api_keys_middleware])
+  .middleware([ensure_admin_middleware, api_keys_middleware])
   .validator(apiKeyIdSchema)
   .handler(async ({ context, data }) => {
     const revoked = await context.apiKeys.deleteApiKey(data.id);

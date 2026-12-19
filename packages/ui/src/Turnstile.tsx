@@ -1,5 +1,6 @@
-// Cloudflare Turnstile: the "are you human?" check in front of public forms.
-// It hands back a token, which the server checks (server/turnstile.server.ts).
+// Cloudflare Turnstile: the "are you human?" check in front of public forms
+// (the site's contact form, and the sign-in pages' email form). It hands back
+// a token, which the server checks with Cloudflare.
 
 import { cn } from "@dqc/ui/utils";
 import {
@@ -76,7 +77,10 @@ export interface TurnstileHandle {
 
 interface TurnstileProps {
   site_key: string;
-  /** Checked by the server, so a token from one form can't be used on another. */
+  /**
+   * Names the form. A server can check it, as the contact form's does, so a
+   * token from one form can't be used on another.
+   */
   action: string;
   /** A fresh token, or null once it expires or the check fails. */
   on_token: (token: string | null) => void;

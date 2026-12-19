@@ -1,4 +1,5 @@
 import { auth_client } from "@dqc/auth/client";
+import { isAdmin } from "@dqc/auth/shared";
 import { Link as TanstackLink } from "@tanstack/react-router";
 import { APP_NAME } from "@/lib/app";
 
@@ -10,7 +11,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-10 w-full backdrop-blur-xl">
-      <div className="container mx-auto flex min-h-12 max-w-4xl items-center gap-4 p-2 px-4">
+      <div className="container mx-auto flex min-h-12 max-w-4xl flex-wrap items-center gap-x-4 gap-y-1 p-2 px-4">
         <h1 className="font-bold lg:text-lg">
           <TanstackLink
             to="/dashboard"
@@ -19,8 +20,11 @@ export default function Header() {
             {APP_NAME}
           </TanstackLink>
         </h1>
-        {session.data && (
-          <nav aria-label="Admin" className="ml-auto flex gap-4">
+        {isAdmin(session.data?.user) && (
+          <nav
+            aria-label="Admin"
+            className="flex flex-wrap gap-x-4 gap-y-1 sm:ml-auto"
+          >
             <TanstackLink
               to="/dashboard"
               activeOptions={{ exact: true }}
@@ -42,6 +46,9 @@ export default function Header() {
             </TanstackLink>
             <TanstackLink to="/dashboard/jobs" className={NAV_LINK_CLASSES}>
               Jobs
+            </TanstackLink>
+            <TanstackLink to="/dashboard/users" className={NAV_LINK_CLASSES}>
+              Users
             </TanstackLink>
           </nav>
         )}

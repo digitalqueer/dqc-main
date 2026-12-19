@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -70,7 +70,7 @@ export const getDatasetTablePage = createServerFn({ method: "GET" })
 
 /** A page of a Table block as it's being edited, for the editor's preview. */
 export const previewDatasetTable = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware])
+  .middleware([ensure_admin_middleware])
   .validator(
     datasetTableBlockSchema
       .pick({ dataset: true, columns: true, pageSize: true })

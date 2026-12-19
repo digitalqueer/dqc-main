@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -45,11 +45,11 @@ export const getPublishedPost = createServerFn({ method: "GET" })
 // <-- Admin -->
 
 export const listAllPosts = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .handler(({ context }) => context.posts.listAllPosts());
 
 export const listRecentlyEditedPosts = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postListLimitSchema)
   .handler(({ context, data }) =>
     context.posts.listRecentlyEditedPosts(data.limit),
@@ -57,7 +57,7 @@ export const listRecentlyEditedPosts = createServerFn({ method: "GET" })
 
 /** Editor: the post's details, its saved draft, and publish status. */
 export const getPostEditor = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postIdSchema)
   .handler(async ({ context, data }) => {
     const row = await context.posts.getPostForEditor(data.id);
@@ -83,7 +83,7 @@ function slugTaken(kind: PostKind, slug: string): never {
 }
 
 export const createPost = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postInputSchema)
   .handler(async ({ context, data }) => {
     if (await context.posts.findPostIdBySlug(data.kind, data.slug)) {
@@ -93,7 +93,7 @@ export const createPost = createServerFn({ method: "POST" })
   });
 
 export const updatePost = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postUpdateSchema)
   .handler(async ({ context, data: { id, ...details } }) => {
     const slug_owner = await context.posts.findPostIdBySlug(
@@ -107,7 +107,7 @@ export const updatePost = createServerFn({ method: "POST" })
   });
 
 export const deletePost = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postIdSchema)
   .handler(async ({ context, data }) => {
     const post = await context.posts.deletePost(data.id);
@@ -116,7 +116,7 @@ export const deletePost = createServerFn({ method: "POST" })
   });
 
 export const savePostDraft = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postContentSchema)
   .handler(async ({ context, data }) => {
     const status = await context.posts.savePostDraft(data.id, data.content);
@@ -125,7 +125,7 @@ export const savePostDraft = createServerFn({ method: "POST" })
   });
 
 export const publishPost = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postContentSchema)
   .handler(async ({ context, data }) => {
     if (!hasRichTextContent(data.content)) {
@@ -138,7 +138,7 @@ export const publishPost = createServerFn({ method: "POST" })
   });
 
 export const unpublishPost = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, posts_middleware])
+  .middleware([ensure_admin_middleware, posts_middleware])
   .validator(postIdSchema)
   .handler(async ({ context, data }) => {
     const status = await context.posts.unpublishPost(data.id);

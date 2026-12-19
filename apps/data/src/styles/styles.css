@@ -1,2 +1,4 @@
 /* The shared look (Tailwind, fonts, theme, base styles) comes from @dqc/ui. */
 @import "@dqc/ui/styles.css";
+/* The sign-in and Users pages' classes (@dqc/auth). */
+@import "@dqc/auth/styles.css";

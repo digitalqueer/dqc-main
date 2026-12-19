@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -77,7 +77,7 @@ export const submitContactRequest = createServerFn({ method: "POST" })
 
 /** Admin: new requests (all of them, up to a limit) and a page of read ones. */
 export const listContactRequests = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, contact_middleware])
+  .middleware([ensure_admin_middleware, contact_middleware])
   .validator(contactRequestsSearchSchema)
   .handler(async ({ context, data }) => {
     const [unread, unread_count, read] = await Promise.all([
@@ -95,7 +95,7 @@ export const listContactRequests = createServerFn({ method: "GET" })
 
 /** Admin: the newest few new requests, for the dashboard. */
 export const getContactRequestOverview = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, contact_middleware])
+  .middleware([ensure_admin_middleware, contact_middleware])
   .validator(z.object({ limit: z.number().int().min(1).max(20) }))
   .handler(async ({ context, data }) => {
     const [recent, unread_count] = await Promise.all([
@@ -107,7 +107,7 @@ export const getContactRequestOverview = createServerFn({ method: "GET" })
 
 /** Admin: marks a request read, or new again. */
 export const setContactRequestRead = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, contact_middleware])
+  .middleware([ensure_admin_middleware, contact_middleware])
   .validator(contactRequestReadSchema)
   .handler(async ({ context, data }) => {
     const row = await context.contactRequests.setRead(data.id, data.read);
@@ -116,7 +116,7 @@ export const setContactRequestRead = createServerFn({ method: "POST" })
   });
 
 export const deleteContactRequest = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, contact_middleware])
+  .middleware([ensure_admin_middleware, contact_middleware])
   .validator(contactRequestIdSchema)
   .handler(async ({ context, data }) => {
     const row = await context.contactRequests.deleteContactRequest(data.id);

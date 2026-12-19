@@ -2,13 +2,14 @@
 
 The Digital Queer Collective's apps, in one pnpm workspace.
 
-| Path                                               | What it is                                                                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [`apps/site`](apps/site)                           | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md))                              |
-| [`apps/data`](apps/data)                           | `@dqc/data`: DQC's data platform, starting with the TFP archive (see [its README](apps/data/README.md))                              |
-| [`packages/auth`](packages/auth)                   | `@dqc/auth`: signing in through DQC's sign-in service, for every app (see [its README](packages/auth/README.md))                     |
-| [`packages/data-contract`](packages/data-contract) | `@dqc/data-contract`: the data platform API's schemas and a typed client for it (see [its README](packages/data-contract/README.md)) |
-| [`packages/ui`](packages/ui)                       | `@dqc/ui`: the components, form fields, styles and fonts the apps share (see [its README](packages/ui/README.md))                    |
+| Path                                               | What it is                                                                                                                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`apps/site`](apps/site)                           | `@dqc/site`: the site at dqc.dev, and DQC3's from the same code (see [its README](apps/site/README.md))                                                    |
+| [`apps/data`](apps/data)                           | `@dqc/data`: DQC's data platform, starting with the TFP archive (see [its README](apps/data/README.md))                                                    |
+| [`packages/auth`](packages/auth)                   | `@dqc/auth`: signing in, with DQC's sign-in service (admins) or an emailed link (everyone else), for every app (see [its README](packages/auth/README.md)) |
+| [`packages/data-contract`](packages/data-contract) | `@dqc/data-contract`: the data platform API's schemas and a typed client for it (see [its README](packages/data-contract/README.md))                       |
+| [`packages/email`](packages/email)                 | `@dqc/email`: the emails the apps send, written with React Email and sent with Resend (see [its README](packages/email/README.md))                         |
+| [`packages/ui`](packages/ui)                       | `@dqc/ui`: the components, form fields, styles and fonts the apps share (see [its README](packages/ui/README.md))                                          |
 
 ## Getting started
 

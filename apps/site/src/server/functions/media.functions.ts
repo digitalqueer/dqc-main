@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -50,7 +50,7 @@ async function cleanUpAbandonedUploads(
 
 /** The library page: one page of items, plus what's missing from the setup. */
 export const getMediaLibrary = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaLibrarySearchSchema)
   .handler(async ({ context, data }) => {
     const { storage, missing: missing_storage } = getMediaStorage();
@@ -76,7 +76,7 @@ export const getMediaLibrary = createServerFn({ method: "GET" })
  * aren't in the library (deleted, or still uploading) are left out.
  */
 export const getMediaViews = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaIdsSchema)
   .handler(async ({ context, data }) => {
     const { imgproxy } = getImgproxy();
@@ -89,7 +89,7 @@ export const getMediaViews = createServerFn({ method: "POST" })
  * PUTs the file there directly, then calls `completeMediaUpload`.
  */
 export const createMediaUpload = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaUploadSchema)
   .handler(async ({ context, data }) => {
     const storage = requireMediaStorage();
@@ -126,7 +126,7 @@ export const createMediaUpload = createServerFn({ method: "POST" })
  * it to the library. A mismatched upload is discarded.
  */
 export const completeMediaUpload = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaIdSchema)
   .handler(async ({ context, data }) => {
     const storage = requireMediaStorage();
@@ -173,7 +173,7 @@ export const completeMediaUpload = createServerFn({ method: "POST" })
 
 /** Gives up on an unfinished upload (e.g. the PUT failed). Safe to call twice. */
 export const cancelMediaUpload = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaIdSchema)
   .handler(async ({ context, data }) => {
     const item = await context.media.getMedia(data.id);
@@ -192,7 +192,7 @@ export const cancelMediaUpload = createServerFn({ method: "POST" })
   });
 
 export const updateMediaDetails = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaDetailsUpdateSchema)
   .handler(async ({ context, data: { id, ...details } }) => {
     const item = await context.media.updateMediaDetails(id, details);
@@ -202,13 +202,13 @@ export const updateMediaDetails = createServerFn({ method: "POST" })
 
 /** Where a library image is used, so deleting it can say what loses it. */
 export const getMediaUsage = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaIdSchema)
   .handler(({ context, data }) => context.media.findMediaUsage(data.id));
 
 /** Deletes the file from storage, then the record. */
 export const deleteMedia = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, media_middleware])
+  .middleware([ensure_admin_middleware, media_middleware])
   .validator(mediaIdSchema)
   .handler(async ({ context, data }) => {
     const item = await context.media.getMedia(data.id);

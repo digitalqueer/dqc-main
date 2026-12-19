@@ -1,0 +1,31 @@
+{
+  "name": "@dqc/email",
+  "private": true,
+  "type": "module",
+  "description": "The emails DQC's apps send: React Email templates, and sending them with Resend. Apps use the source as it is (there's no build step); see its README.",
+  "exports": {
+    "./send": "./src/send.server.ts",
+    "./sign-in": "./src/sign-in.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "tsx watch src/preview.tsx"
+  },
+  "dependencies": {
+    "react-email": "^6.11.21",
+    "resend": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

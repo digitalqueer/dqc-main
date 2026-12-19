@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -66,7 +66,7 @@ async function cleanUpAbandonedUploads(
 
 /** The Imports page: the uploaded files, and what's missing from the setup. */
 export const getImports = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, import_files_middleware])
+  .middleware([ensure_admin_middleware, import_files_middleware])
   .handler(async ({ context }) => {
     const { storage, missing } = getResourceStorage();
     const files = await context.importFiles.listReadyFiles();
@@ -89,7 +89,7 @@ export const getImports = createServerFn({ method: "GET" })
  * PUTs the file there directly, as text/csv, then calls `completeImportUpload`.
  */
 export const createImportUpload = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, import_files_middleware])
+  .middleware([ensure_admin_middleware, import_files_middleware])
   .validator(importUploadSchema)
   .handler(async ({ context, data }) => {
     const storage = requireResourceStorage();
@@ -124,7 +124,7 @@ export const createImportUpload = createServerFn({ method: "POST" })
  * discarded, with an error saying why.
  */
 export const completeImportUpload = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, import_files_middleware])
+  .middleware([ensure_admin_middleware, import_files_middleware])
   .validator(importFileIdSchema)
   .handler(async ({ context, data }) => {
     const storage = requireResourceStorage();
@@ -191,7 +191,7 @@ export const completeImportUpload = createServerFn({ method: "POST" })
 
 /** Gives up on an unfinished upload (e.g. the PUT failed). Safe to call twice. */
 export const cancelImportUpload = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, import_files_middleware])
+  .middleware([ensure_admin_middleware, import_files_middleware])
   .validator(importFileIdSchema)
   .handler(async ({ context, data }) => {
     const file = await context.importFiles.getFile(data.id);
@@ -211,7 +211,7 @@ export const cancelImportUpload = createServerFn({ method: "POST" })
 
 /** Deletes a file from the bucket and the list. Its imports keep its name. */
 export const deleteImportFile = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, import_files_middleware])
+  .middleware([ensure_admin_middleware, import_files_middleware])
   .validator(importFileIdSchema)
   .handler(async ({ context, data }) => {
     const file = await context.importFiles.getFile(data.id);
@@ -232,7 +232,7 @@ export const deleteImportFile = createServerFn({ method: "POST" })
  */
 export const getImportFile = createServerFn({ method: "GET" })
   .middleware([
-    ensure_auth_middleware,
+    ensure_admin_middleware,
     import_files_middleware,
     import_mappings_middleware,
     import_runs_middleware,
@@ -279,7 +279,7 @@ export const getImportFile = createServerFn({ method: "GET" })
   });
 
 const IMPORT_MIDDLEWARE = [
-  ensure_auth_middleware,
+  ensure_admin_middleware,
   import_files_middleware,
   import_mappings_middleware,
   import_runs_middleware,

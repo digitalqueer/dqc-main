@@ -1,12 +1,12 @@
-import { requireSession } from "@dqc/auth/guard";
+import { requireAdmin } from "@dqc/auth/guard";
 import { AlertDialogProvider } from "@dqc/ui/AlertDialog";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-// Hides the admin pages from anyone signed out, and gives them `user`. The
-// data is protected by ensure_auth_middleware on each admin server function,
-// not by this.
+// Hides the dashboard from anyone who isn't an admin, and gives its pages
+// `user`. The data is protected by ensure_admin_middleware on each dashboard
+// server function, not by this.
 export const Route = createFileRoute("/_authenticated")({
-  beforeLoad: requireSession,
+  beforeLoad: requireAdmin,
   head: () => ({
     // Signed-in pages; nothing here belongs in search results.
     meta: [{ name: "robots", content: "noindex" }],

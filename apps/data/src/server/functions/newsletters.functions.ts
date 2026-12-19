@@ -1,4 +1,4 @@
-import { ensure_auth_middleware } from "@dqc/auth/middleware";
+import { ensure_admin_middleware } from "@dqc/auth/middleware";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
@@ -67,7 +67,7 @@ function uploadError(error: unknown) {
 
 /** The Newsletters page: what the archive holds, and what's missing. */
 export const getNewsletterArchive = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .handler(async ({ context }) => {
     const { storage, missing } = getResourceStorage();
     const [overview, copies, records] = await Promise.all([
@@ -87,7 +87,7 @@ export const getNewsletterArchive = createServerFn({ method: "GET" })
 
 /** Which of these images the archive has, so an upload can skip them. */
 export const checkNewsletterImages = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .validator(newsletterAssetCheckSchema)
   .handler(async ({ context, data }) => ({
     existing: [...(await context.newsletterArchive.findAssetIds(data.ids))],
@@ -95,7 +95,7 @@ export const checkNewsletterImages = createServerFn({ method: "POST" })
 
 /** Step 1 of an upload, for each image: stores it, unless it's there. */
 export const uploadNewsletterImage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .validator((data: FormData) => readFileForm(data, NEWSLETTER_IMAGE_MAX_BYTES))
   .handler(async ({ context, data }) => {
     const storage = requireResourceStorage();
@@ -126,7 +126,7 @@ const pageAssetsSchema = z
  * as `assets`, JSON for pageAssetsSchema.
  */
 export const uploadNewsletterPage = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .validator((data: FormData) => {
     const { form, file, name } = readFileForm(data, NEWSLETTER_PAGE_MAX_BYTES);
     if (!isNewsletterPageName(name)) {
@@ -160,7 +160,7 @@ export const uploadNewsletterPage = createServerFn({ method: "POST" })
 
 /** A copy's page: its details, and the records it can be linked to. */
 export const getNewsletterCopy = createServerFn({ method: "GET" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .validator(newsletterCopyIdSchema)
   .handler(async ({ context, data }) => {
     const [copy, records] = await Promise.all([
@@ -191,7 +191,7 @@ export const getNewsletterCopy = createServerFn({ method: "GET" })
 
 /** Changes a copy's title, date, address or record. */
 export const updateNewsletterCopy = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .validator(newsletterCopyUpdateSchema)
   .handler(async ({ context, data }) => {
     const { id, ...details } = data;
@@ -225,7 +225,7 @@ export const updateNewsletterCopy = createServerFn({ method: "POST" })
  * another copy shows them.
  */
 export const deleteNewsletterCopy = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .validator(newsletterCopyIdSchema)
   .handler(async ({ context, data }) => {
     const storage = requireResourceStorage();
@@ -248,7 +248,7 @@ export const deleteNewsletterCopy = createServerFn({ method: "POST" })
 
 /** Deletes the images no copy shows (left by failed uploads, say). */
 export const deleteUnusedNewsletterImages = createServerFn({ method: "POST" })
-  .middleware([ensure_auth_middleware, newsletter_archive_middleware])
+  .middleware([ensure_admin_middleware, newsletter_archive_middleware])
   .handler(async ({ context }) => {
     const storage = requireResourceStorage();
     const deleted = await removeUnusedImages(

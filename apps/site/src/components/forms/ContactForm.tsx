@@ -1,10 +1,10 @@
 import FieldInfo from "@dqc/ui/FieldInfo";
 import { useToast } from "@dqc/ui/Toast";
+import { Turnstile, type TurnstileHandle } from "@dqc/ui/Turnstile";
 import { cn } from "@dqc/ui/utils";
 import { revalidateLogic, useForm } from "@tanstack/react-form-start";
 import { useServerFn } from "@tanstack/react-start";
 import { type ComponentProps, useRef, useState } from "react";
-import { Turnstile, type TurnstileHandle } from "@/components/Turnstile";
 import {
   CONTACT_TURNSTILE_ACTION,
   type ContactRequestInput,

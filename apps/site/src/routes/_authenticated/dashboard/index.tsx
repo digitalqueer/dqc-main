@@ -73,6 +73,10 @@ function RouteComponent() {
           <ImagesIcon strokeWidth={1.5} size={16} aria-hidden />
           <span>Media Library</span>
         </Link>
+        <Link to="/dashboard/users">
+          <UsersIcon strokeWidth={1.5} size={16} aria-hidden />
+          <span>Users</span>
+        </Link>
         {analytics && (
           <Link
             href={`${analytics.origin}/${analytics.domain}`}

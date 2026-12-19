@@ -1,0 +1,5 @@
+/*
+ * The sign-in and Users pages use Tailwind classes, so an app that shows them
+ * imports this after @dqc/ui's stylesheet, and Tailwind scans them too.
+ */
+@source "./";
