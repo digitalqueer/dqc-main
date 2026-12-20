@@ -147,6 +147,7 @@ DQC3 runs the same image as a second application in Dokploy (see [Deploying](#de
 - **its own Resend key and `EMAIL_FROM`**, so people who opt in join DQC3's contacts, not DQC's, and sign-in emails come from DQC3's domain (verified in Resend)
 - **`S3_CORS_ORIGINS`** with DQC3's domain
 - **imgproxy**: DQC's can serve both sites (see below)
+- **its own deploy webhook**, in the repository secret `DOKPLOY_DQC3_WEBHOOK_URL`, so each build deploys DQC3 along with DQC (see [Building on a runner](#building-on-a-runner))
 
 **Sharing DQC's imgproxy.** One imgproxy can serve both sites if both buckets are on the same S3 service, since it has one `IMGPROXY_S3_ENDPOINT` and one set of credentials. On imgproxy:
 
@@ -528,15 +529,16 @@ The runtime base is `node:26-trixie-slim` too, so the container has `bash` and `
 
 ### Building on a runner
 
-[`.gitea/workflows/build-site.yml`](../../.gitea/workflows/build-site.yml) runs on each push to `main` that changes the site or what it's built from (`apps/site`, `packages`, the root `package.json`, the lockfile, the workspace file or `.dockerignore`), and by hand from the repository's Actions tab. It builds the image for `linux/amd64` and `linux/arm64`, then pushes it as `gitea.dqc.dev/<owner>/<repository>` (`dqc/dqc-main`, the name it had before the monorepo), tagged with the short commit hash and `latest`. If `DOKPLOY_WEBHOOK_URL` is set, it then tells Dokploy to deploy.
+[`.gitea/workflows/build-site.yml`](../../.gitea/workflows/build-site.yml) runs on each push to `main` that changes the site or what it's built from (`apps/site`, `packages`, the root `package.json`, the lockfile, the workspace file or `.dockerignore`), and by hand from the repository's Actions tab. It builds the image for `linux/amd64` and `linux/arm64`, then pushes it as `gitea.dqc.dev/<owner>/<repository>` (`dqc/dqc-main`, the name it had before the monorepo), tagged with the short commit hash and `latest`. Then it tells Dokploy to deploy each site whose webhook is set, DQC and DQC3, since both run this image. If one deploy fails, the other still goes ahead, and the run fails, so it's noticed.
 
 It needs these repository secrets (Settings → Actions → Secrets):
 
-| Secret                | Value                                                                   |
-| --------------------- | ----------------------------------------------------------------------- |
-| `REGISTRY_USERNAME`   | A Gitea user that can write the repository's packages                   |
-| `REGISTRY_PASSWORD`   | An access token for that user, with package read and write              |
-| `DOKPLOY_WEBHOOK_URL` | Optional: the application's deploy webhook URL from Dokploy (see below) |
+| Secret                     | Value                                                                     |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `REGISTRY_USERNAME`        | A Gitea user that can write the repository's packages                     |
+| `REGISTRY_PASSWORD`        | An access token for that user, with package read and write                |
+| `DOKPLOY_WEBHOOK_URL`      | Optional: DQC's application's deploy webhook URL from Dokploy (see below) |
+| `DOKPLOY_DQC3_WEBHOOK_URL` | Optional: DQC3's application's, the same way                              |
 
 **Cloudflare's upload limit.** The registry is behind Cloudflare, which rejects any request over 100 MB. A push uploads each layer in its own request, so each layer must fit. The largest here is the base image's Node and npm. Copying `node_modules` into the runtime image, or exporting the build cache with `--cache-to type=registry,mode=max`, would break that.
 
@@ -544,7 +546,7 @@ It needs these repository secrets (Settings → Actions → Secrets):
 
 1. Add the Gitea registry under Dokploy's registry settings: URL `https://gitea.dqc.dev`, and a user and token that can read the package. Or give the credentials in the application's Docker settings.
 2. Set the application's source to **Docker**, with the image `gitea.dqc.dev/<owner>/<repository>:latest`. Include the registry host: without it, Docker looks for the image on Docker Hub.
-3. Turn on Auto Deploy, then copy the application's webhook URL into the repository secret `DOKPLOY_WEBHOOK_URL`. Check the first deploy's log to confirm that Dokploy pulls `latest` again.
+3. Turn on Auto Deploy, then copy the application's webhook URL into a repository secret: `DOKPLOY_WEBHOOK_URL` for DQC's application, or `DOKPLOY_DQC3_WEBHOOK_URL` for DQC3's. Check the first deploy's log to confirm that Dokploy pulls `latest` again.
 4. Add the environment variables below.
 5. Point the site's domain at container port **3000**, with HTTPS.
 
