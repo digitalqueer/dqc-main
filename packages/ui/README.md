@@ -1,6 +1,6 @@
 # @dqc/ui
 
-DQC's look, shared by every app. It holds the components (buttons, dialogs, toasts, menus, layout, form fields), the TanStack Form hook the forms are built with, the base stylesheet (Tailwind, the typography plugin, the theme), the Nudica fonts, and charts drawn with the Datatype font.
+DQC's look, shared by every app. It holds the components (buttons, dialogs, toasts, menus, layout, form fields), the TanStack Form hook the forms are built with, the base stylesheet (Tailwind, the typography plugin, the theme), the Nudica fonts, charts drawn with the Datatype font, and the table the data platform's datasets are shown in.
 
 ## Using it in an app
 
@@ -27,11 +27,22 @@ DQC's look, shared by every app. It holds the components (buttons, dialogs, toas
 | `@dqc/ui/utils`          | `cn` (class names, merged by tailwind-merge), `closeDialog`, `withoutTrailingSlash` and the `Prettify` type                                                |
 | `@dqc/ui/styles.css`     | The base stylesheet (see above)                                                                                                                            |
 | `@dqc/ui/Datatype`       | Charts drawn with the Datatype font: `DatatypeSparkline` and `DatatypeBarChart`, and the `datatypeLevel` and `niceCeiling` helpers (see [Charts](#charts)) |
+| `@dqc/ui/DatasetTable`   | A page of a dataset's rows as a table, how its cells read (`formatCell`, `formatDate`), and `UpdatedDate` (see [Dataset tables](#dataset-tables))          |
 | `@dqc/ui/fonts/<file>`   | The font files. The site's share cards import a Nudica one with `?base64` to draw text on the server, and its dashboard preloads `datatype/Datatype.woff2` |
 
 `Turnstile` is Cloudflare's check that a visitor is human, for public forms: the site's contact form and the sign-in page's email form. Give it the site key and the form's `action`. It hands each token to `on_token`, and `reset()` on its `ref` asks for a new one, which a form needs after each send, since a token works once.
 
 `Main` shows the page's breadcrumbs. A route sets its crumb in `staticData.breadcrumb`, and [`Breadcrumbs.tsx`](src/Breadcrumbs.tsx) adds those options to TanStack Router's types. Any app that imports it gets them.
+
+## Dataset tables
+
+[`DatasetTable.tsx`](src/DatasetTable.tsx) shows rows from DQC's data platform, typed by [`@dqc/data-contract`](../data-contract/README.md): the site's Table blocks, and the data platform's own dataset pages. `DatasetTable` renders the `columns` and `rows` it's given, and the page around it does the paging: the site's blocks load pages with server functions, and the data platform's pages are links (`?page=`). It's styled by the typography plugin, so render it inside `<Prose>`.
+
+- **Cells** (`formatCell`): dates read as "Mar 4, 2024" (`formatDate`, in UTC, so the server and the browser agree), lists are joined with commas, numbers get separators, http and https links show their host and path and open in a new tab, and no value is a dash ("None" to screen readers).
+- **Long text** (over 120 characters, e.g. a bill's summary) is cut to three lines, with Show more for the rest; screen readers read all of it. A new `page` starts its rows over, closed again.
+- **Widths:** short values stay on one line, and longer text wraps no narrower than 14rem (20rem for long text), so a narrow screen scrolls the table sideways rather than squeezing every column. The table scrolls in its own focusable region, and the page doesn't.
+- **Screen readers** get a caption (e.g. "Bills, page 2 of 8") and each row's first cell as its header. `is_loading` dims the table and marks it busy while the next page loads.
+- **`UpdatedDate`** shows a dataset's `updatedAt` as a date in the reader's time zone (in UTC until the page hydrates).
 
 ## Charts
 

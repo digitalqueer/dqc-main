@@ -2,7 +2,7 @@
 
 DQC's data platform: a home for the data DQC keeps and publishes, such as legislative tracking. It starts with the archive of the Trans Formations Project (TFP). It's a TanStack Start app like the [site](../site/README.md), with its own database on the same Postgres server. It signs people in with [`@dqc/auth`](../../packages/auth/README.md): DQC's team through DQC's sign-in service, as admins, and anyone else with a link sent to their email.
 
-For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs). It also keeps [TFP's newsletters](#the-newsletter-archive) as they were sent, and serves them to anyone at `/tfp/newsletters`: the only public pages. Everything else is for admins.
+For now it's the archive's tables, [CSV imports](#imports) that fill them, a dashboard that shows what's there, [an API](#the-api) that serves them to DQC's apps, such as the site's tables, and [jobs that run on a schedule](#scheduled-jobs). It also keeps [TFP's newsletters](#the-newsletter-archive) as they were sent. Anyone can browse [the public datasets](#the-public-datasets), starting from the home page, and read the newsletters, at `/tfp/newsletters`, and anyone signed in can download the datasets as CSV files. Everything else is for admins.
 
 ## Getting started
 
@@ -28,7 +28,7 @@ To run the dev server on the host instead, start the database and the storage wi
 
 The data platform is **its own application in DQC's sign-in service**, not the site's: its own client id and secret, and its own redirect URIs. Put its client and endpoints in the `DQC_*` variables, and add `{BETTER_AUTH_URL}/api/auth/callback/dqc` to its redirect URIs: `http://localhost:3001/api/auth/callback/dqc` for development, and the production domain's.
 
-`/` goes to `/dashboard`, which is only for admins; anyone else goes to `/login`. **Everyone who signs in with DQC is an admin**, from the first time they do. Anyone else can sign in with a link sent to their email, which makes an account with the `user` role, but there's nothing for them here yet: the sign-in page tells them the dashboard is for admins. Admins can make or remove admins, and ban people, on the **Users** page (`/dashboard/users`). [`@dqc/auth`'s README](../../packages/auth/README.md) has the rules.
+`/` is [the public datasets](#the-public-datasets), for anyone. `/dashboard` is only for admins; anyone else goes to `/login`. **Everyone who signs in with DQC is an admin**, from the first time they do. Anyone else can sign in with a link sent to their email, which makes an account with the `user` role: it can download the public datasets as CSV files, and nothing more. The sign-in page tells them the dashboard is for admins, and links to the home page. Admins can make or remove admins, and ban people, on the **Users** page (`/dashboard/users`). [`@dqc/auth`'s README](../../packages/auth/README.md) has the rules.
 
 The database keeps its own users and sessions, separate from the site's: being an admin of the site doesn't make you one here. For someone who signed in with DQC, signing out also ends the session at the sign-in service, which then sends the browser back to `/login`; if the service checks where it may send people after signing out, allow `{BETTER_AUTH_URL}/login`.
 
@@ -46,6 +46,7 @@ Run these in `apps/data`, or from the root with `pnpm --filter @dqc/data <script
 | `pnpm build`                        | Production build to `.output/`: the server, plus self-contained builds of the migrator, the bucket's setup and `job` in `.output/tools` |
 | `pnpm start`                        | Runs the production build. The Docker image runs migrations first; see [Deploying](#deploying).                                         |
 | `pnpm typecheck`                    | `tsc --noEmit`                                                                                                                          |
+| `pnpm test`                         | The unit tests, with Vitest (`src/**/*.test.ts`): the CSV files' format, for now                                                        |
 | `pnpm run gen-migration`            | Generates a migration in `drizzle/` from changes to the schema                                                                          |
 | `pnpm run migrate`                  | Applies pending migrations to `DATABASE_URL`                                                                                            |
 | `pnpm job [name]`                   | Runs a job now and waits for it, or lists the jobs (see [Scheduled jobs](#scheduled-jobs))                                              |
@@ -149,6 +150,26 @@ Pages and images are kept in the resources bucket, under `tfp/newsletters/`, and
 
 **The archive stays out of search results**, as the rest of the platform does: [`robots.txt`](public/robots.txt) disallows everything, the list has the platform's `noindex` robots meta, and the newsletters and their images are sent with `X-Robots-Tag: noindex, nofollow`.
 
+## The public datasets
+
+Anyone can browse the public datasets without signing in. The home page (`/`) lists them, each with its source, row count and last update, and links to [TFP's newsletter archive](#the-newsletter-archive). Each dataset has its own page at `/datasets/<id>`, e.g. `/datasets/tfp-bills`, with:
+
+- **Its rows, 50 to a page**, in the dataset's order, in the table the site's Table blocks use ([`@dqc/ui/DatasetTable`](../../packages/ui/README.md#dataset-tables)). `?page=` says which page, so a page can be linked to; a page past the last goes to the last.
+- **What each column holds**: its type, and its description.
+- **A CSV file of the whole dataset**, for anyone signed in, admin or not. Someone who isn't signed in gets **Sign In to Download** instead, which comes back to the page once they're signed in, with DQC or with a link sent to their email (which makes an account).
+
+The file downloads from `/datasets/<id>/csv` ([`download.server.ts`](src/server/datasets/download.server.ts)), which checks the session itself: without one, it sends the browser to sign in. It's made for spreadsheets ([`csv.ts`](src/lib/csv.ts)):
+
+- **A header row of the columns' labels**, then a line for each record, with every column.
+- **UTF-8 with a byte order mark**, so Excel reads accents, with CRLF line ends and fields quoted where needed (RFC 4180).
+- **Dates as YYYY-MM-DD**, a list's items separated by `; `, links whole, and an empty field for no value.
+- **Text that starts like a formula** (`=`, `+`, `-`, `@`) gets a `'` first, so a spreadsheet doesn't run it. Nothing in TFP's data does.
+- **Named for the dataset and the day**, e.g. `tfp-bills-2026-12-19.csv`, and never cached.
+
+It's written as it's read, a thousand rows at a time, so a big dataset is never held in memory whole. An import that runs during a download can show in its later rows.
+
+**A dataset is public** when its definition says `isPublic: true` (see [The datasets](#the-datasets)); TFP's three are. The API serves every dataset to DQC's apps either way. Like the rest of the app, the pages and files stay out of search results: robots.txt turns crawlers away, the pages say `noindex`, and the files send `X-Robots-Tag`.
+
 ## The API
 
 `/api/v1` serves the datasets as JSON to DQC's own apps, a page of rows at a time. Its requests, responses and errors are written down in [`@dqc/data-contract`](../../packages/data-contract/README.md), which also has the typed client the site uses.
@@ -176,7 +197,7 @@ Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins
 | `tfp-legislators` | Its legislators, with their district and how to reach them. By state.  |
 | `tfp-newsletters` | Its newsletters, with their headlines and archived copy. Newest first. |
 
-`GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, and its row count and rows, read through a repository in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. The API keeps only the dataset's columns from each record (`readRows`), so its repository can return whole records. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
+`GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, whether it's [public](#the-public-datasets), and its row count and rows, read through a repository in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. The API keeps only the dataset's columns from each record (`readRows`), so its repository can return whole records. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
 
 ## Scheduled jobs
 
@@ -215,19 +236,22 @@ flowchart LR
   RM --> P["Page: route loader + component"]
   RM --> SR["Server route: /api/v1"]
   RM --> NR["Server routes: /tfp/newsletters"]
+  RM --> CR["Server route: /datasets/{id}/csv"]
   P -->|"calls"| SF["Server function"]
   SF --> FM["Function middleware: auth, then repositories"]
   FM --> H["Handler: validated data + context"]
   H --> R["Repository"]
   SR --> D["Key check, then a dataset"]
   D --> R
+  CR --> C["Session check, then a dataset"]
+  C --> R
   NR --> R
   J["Jobs and commands"] --> R
   R --> DB[("Postgres")]
 ```
 
 - **Repositories** ([`src/server/repositories/`](src/server/repositories)) are the only code that queries the database, one class per table or group of tables: `ApiKeysRepository`, `TfpArchiveRepository` (the `tfp` schema), `ImportFilesRepository`, `ImportMappingsRepository`, `ImportRunsRepository`, `NewsletterArchiveRepository` (the newsletter copies and their images), `JobRunsRepository` (which also holds the jobs' lock) and `AuthRepository` (housekeeping in Better Auth's tables).
-- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_admin_middleware` first (401 without a session, 403 for anyone who isn't an admin), then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`. The public newsletter list's has only its repository's.
+- **Server functions** ([`src/server/functions/`](src/server/functions)) are the pages' only API. Each lists its middleware: `ensure_admin_middleware` first (401 without a session, 403 for anyone who isn't an admin), then one from [`src/server/middleware/`](src/server/middleware) for each repository it needs, which puts it in `context`. The public newsletter list's has only its repository's. The public datasets' read the datasets, as the API does, and the dataset page's has `auth_fn_middleware`, which only says whether someone is signed in, for its download button.
 - **Code that isn't a server function makes the repositories it needs** from `db`: the API's datasets, the jobs' work, and the `job` command, as the site's feed does. Services take theirs as arguments instead (the job runner, the imports and their destinations), so a server function can pass its own.
 - **The resources bucket** ([`storage.server.ts`](src/server/storage.server.ts)) isn't a repository: server functions get it with `requireResourceStorage()`, as the site's media functions get theirs. The newsletter archive's uploads and pages ([`src/server/newsletters/`](src/server/newsletters)) take it and the repository as arguments, as services do.
 - **Better Auth** reads and writes its own tables: signing in, through `@dqc/auth`, and making and checking API keys, through [`api-keys.server.ts`](src/server/api-keys.server.ts).
@@ -242,20 +266,22 @@ apps/data/
 ├── drizzle/                  Generated SQL migrations (one folder each)
 ├── drizzle.config.ts         drizzle-kit: schema path, output folder
 ├── vite.config.ts            TanStack Start + Nitro (with the jobs' schedule) + Tailwind + React, on port 3001
+├── vitest.config.ts          Vitest, for the unit tests (src/**/*.test.ts), without the app's plugins
 ├── public/                   favicon.ico, a robots.txt that keeps crawlers out, and the newsletter archive's fonts
 │                             (tfp/newsletters/fonts)
 ├── scripts/                  tfp-json-to-csv.mjs: TFP's JSON export as CSV files to import
 └── src/
     ├── components/           Header, Footer, NotFound, the CSV and newsletter uploaders and an import run's item
-    ├── lib/                  The app's name, the states, TFP's value lists, the jobs, and what the Imports and
-    │                         Newsletters pages share (safe for the browser)
-    ├── routes/               File routes: login, the dashboard, imports, newsletters, API keys, jobs and users (under
+    ├── lib/                  The app's name, the states, TFP's value lists, the jobs, the public datasets' paths
+    │                         and CSV format, and what the Imports and Newsletters pages share (safe for the browser)
+    ├── routes/               File routes: the home page, the public datasets' pages and CSV files under datasets,
+    │                         login, the dashboard, imports, newsletters, API keys, jobs and users (under
     │                         _authenticated), api/auth, api/health, the API under api/v1, and the public newsletter
     │                         archive under tfp/newsletters
     ├── server/
     │   ├── database/         The schema (with @dqc/auth's tables), the connection, the production migrator, the
     │   │                     imports' upsert and sync, and reading Postgres's error codes
-    │   ├── datasets/         The datasets the API serves
+    │   ├── datasets/         The datasets the API serves and the public pages show, and their CSV files
     │   ├── functions/        Server functions the routes call (*.functions.ts)
     │   ├── imports/          Reading CSV files, checking cells, the destinations (the TFP archive's three), and
     │   │                     the import itself

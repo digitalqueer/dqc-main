@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as DatasetsRouteRouteImport } from './routes/datasets/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedDashboardRouteRouteImport } from './routes/_authenticated/dashboard/route'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as DatasetsIndexRouteImport } from './routes/datasets/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedDashboardImportsRouteRouteImport } from './routes/_authenticated/dashboard/imports/route'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard/jobs'
@@ -22,6 +24,8 @@ import { Route as AuthenticatedDashboardNewslettersRouteRouteImport } from './ro
 import { Route as AuthenticatedDashboardUsersRouteImport } from './routes/_authenticated/dashboard/users'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as DatasetsDatasetIdIndexRouteImport } from './routes/datasets/$datasetId/index'
+import { Route as DatasetsDatasetIdCsvRouteImport } from './routes/datasets/$datasetId/csv'
 import { Route as TfpNewslettersIndexRouteImport } from './routes/tfp/newsletters/index'
 import { Route as TfpNewslettersSlugRouteImport } from './routes/tfp/newsletters/$slug'
 import { Route as AuthenticatedDashboardImportsIndexRouteImport } from './routes/_authenticated/dashboard/imports/index'
@@ -42,6 +46,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DatasetsRouteRoute = DatasetsRouteRouteImport.update({
+  id: '/datasets',
+  path: '/datasets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -57,6 +66,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DatasetsIndexRoute = DatasetsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DatasetsRouteRoute,
 } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
@@ -103,6 +117,16 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DatasetsDatasetIdIndexRoute = DatasetsDatasetIdIndexRouteImport.update({
+  id: '/$datasetId/',
+  path: '/$datasetId/',
+  getParentRoute: () => DatasetsRouteRoute,
+} as any)
+const DatasetsDatasetIdCsvRoute = DatasetsDatasetIdCsvRouteImport.update({
+  id: '/$datasetId/csv',
+  path: '/$datasetId/csv',
+  getParentRoute: () => DatasetsRouteRoute,
 } as any)
 const TfpNewslettersIndexRoute = TfpNewslettersIndexRouteImport.update({
   id: '/tfp/newsletters/',
@@ -164,9 +188,11 @@ const ApiV1DatasetsDatasetIdRowsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/datasets': typeof DatasetsRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/dashboard': typeof AuthenticatedDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/datasets/': typeof DatasetsIndexRoute
   '/dashboard/imports': typeof AuthenticatedDashboardImportsRouteRouteWithChildren
   '/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
@@ -174,8 +200,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/datasets/$datasetId/csv': typeof DatasetsDatasetIdCsvRoute
   '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/datasets/$datasetId/': typeof DatasetsDatasetIdIndexRoute
   '/tfp/newsletters/': typeof TfpNewslettersIndexRoute
   '/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
   '/dashboard/newsletters/$copyId': typeof AuthenticatedDashboardNewslettersCopyIdRoute
@@ -190,13 +218,16 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/datasets': typeof DatasetsIndexRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
   '/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/datasets/$datasetId/csv': typeof DatasetsDatasetIdCsvRoute
   '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/datasets/$datasetId': typeof DatasetsDatasetIdIndexRoute
   '/tfp/newsletters': typeof TfpNewslettersIndexRoute
   '/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
   '/dashboard/newsletters/$copyId': typeof AuthenticatedDashboardNewslettersCopyIdRoute
@@ -210,10 +241,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/datasets': typeof DatasetsRouteRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/datasets/': typeof DatasetsIndexRoute
   '/_authenticated/dashboard/imports': typeof AuthenticatedDashboardImportsRouteRouteWithChildren
   '/_authenticated/dashboard/newsletters': typeof AuthenticatedDashboardNewslettersRouteRouteWithChildren
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
@@ -221,8 +254,10 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/users': typeof AuthenticatedDashboardUsersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/datasets/$datasetId/csv': typeof DatasetsDatasetIdCsvRoute
   '/tfp/newsletters/$slug': typeof TfpNewslettersSlugRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/datasets/$datasetId/': typeof DatasetsDatasetIdIndexRoute
   '/tfp/newsletters/': typeof TfpNewslettersIndexRoute
   '/_authenticated/dashboard/imports/$fileId': typeof AuthenticatedDashboardImportsFileIdRoute
   '/_authenticated/dashboard/newsletters/$copyId': typeof AuthenticatedDashboardNewslettersCopyIdRoute
@@ -237,9 +272,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/datasets'
     | '/login'
     | '/dashboard'
     | '/api/health'
+    | '/datasets/'
     | '/dashboard/imports'
     | '/dashboard/newsletters'
     | '/dashboard/jobs'
@@ -247,8 +284,10 @@ export interface FileRouteTypes {
     | '/dashboard/users'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/datasets/$datasetId/csv'
     | '/tfp/newsletters/$slug'
     | '/dashboard/'
+    | '/datasets/$datasetId/'
     | '/tfp/newsletters/'
     | '/dashboard/imports/$fileId'
     | '/dashboard/newsletters/$copyId'
@@ -263,13 +302,16 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/api/health'
+    | '/datasets'
     | '/dashboard/jobs'
     | '/dashboard/keys'
     | '/dashboard/users'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/datasets/$datasetId/csv'
     | '/tfp/newsletters/$slug'
     | '/dashboard'
+    | '/datasets/$datasetId'
     | '/tfp/newsletters'
     | '/dashboard/imports/$fileId'
     | '/dashboard/newsletters/$copyId'
@@ -282,10 +324,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/datasets'
     | '/_authenticated'
     | '/login'
     | '/_authenticated/dashboard'
     | '/api/health'
+    | '/datasets/'
     | '/_authenticated/dashboard/imports'
     | '/_authenticated/dashboard/newsletters'
     | '/_authenticated/dashboard/jobs'
@@ -293,8 +337,10 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/users'
     | '/api/auth/$'
     | '/api/v1/$'
+    | '/datasets/$datasetId/csv'
     | '/tfp/newsletters/$slug'
     | '/_authenticated/dashboard/'
+    | '/datasets/$datasetId/'
     | '/tfp/newsletters/'
     | '/_authenticated/dashboard/imports/$fileId'
     | '/_authenticated/dashboard/newsletters/$copyId'
@@ -308,6 +354,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DatasetsRouteRoute: typeof DatasetsRouteRouteWithChildren
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -337,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/datasets': {
+      id: '/datasets'
+      path: '/datasets'
+      fullPath: '/datasets'
+      preLoaderRoute: typeof DatasetsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -357,6 +411,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/datasets/': {
+      id: '/datasets/'
+      path: '/'
+      fullPath: '/datasets/'
+      preLoaderRoute: typeof DatasetsIndexRouteImport
+      parentRoute: typeof DatasetsRouteRoute
     }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
@@ -413,6 +474,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/$'
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/datasets/$datasetId/': {
+      id: '/datasets/$datasetId/'
+      path: '/$datasetId'
+      fullPath: '/datasets/$datasetId/'
+      preLoaderRoute: typeof DatasetsDatasetIdIndexRouteImport
+      parentRoute: typeof DatasetsRouteRoute
+    }
+    '/datasets/$datasetId/csv': {
+      id: '/datasets/$datasetId/csv'
+      path: '/$datasetId/csv'
+      fullPath: '/datasets/$datasetId/csv'
+      preLoaderRoute: typeof DatasetsDatasetIdCsvRouteImport
+      parentRoute: typeof DatasetsRouteRoute
     }
     '/tfp/newsletters/': {
       id: '/tfp/newsletters/'
@@ -486,6 +561,22 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface DatasetsRouteRouteChildren {
+  DatasetsIndexRoute: typeof DatasetsIndexRoute
+  DatasetsDatasetIdCsvRoute: typeof DatasetsDatasetIdCsvRoute
+  DatasetsDatasetIdIndexRoute: typeof DatasetsDatasetIdIndexRoute
+}
+
+const DatasetsRouteRouteChildren: DatasetsRouteRouteChildren = {
+  DatasetsIndexRoute: DatasetsIndexRoute,
+  DatasetsDatasetIdCsvRoute: DatasetsDatasetIdCsvRoute,
+  DatasetsDatasetIdIndexRoute: DatasetsDatasetIdIndexRoute,
+}
+
+const DatasetsRouteRouteWithChildren = DatasetsRouteRoute._addFileChildren(
+  DatasetsRouteRouteChildren,
+)
 
 interface AuthenticatedDashboardImportsRouteRouteChildren {
   AuthenticatedDashboardImportsFileIdRoute: typeof AuthenticatedDashboardImportsFileIdRoute
@@ -564,6 +655,7 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DatasetsRouteRoute: DatasetsRouteRouteWithChildren,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiHealthRoute: ApiHealthRoute,

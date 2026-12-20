@@ -1,5 +1,6 @@
 // Server-only: the Trans Formations Project's archive, as three datasets of
-// the API: its bills, legislators and newsletters.
+// the API: its bills, legislators and newsletters. TFP published all of it,
+// so all three are public.
 import { newsletterPath } from "../../lib/newsletters";
 import { TFP_IMPORT_SOURCES } from "../../lib/tfp";
 import { db } from "../database/index.server";
@@ -24,6 +25,7 @@ const bills: DatasetDefinition = {
   description:
     "Anti-trans bills in state legislatures and Congress that the Trans Formations Project tracked, with how far each got. Newest activity first.",
   source: SOURCE,
+  isPublic: true,
   columns: [
     { key: "caseName", label: "Bill", type: "text", description: null },
     {
@@ -76,6 +78,7 @@ const legislators: DatasetDefinition = {
   description:
     "State legislators and members of Congress the Trans Formations Project listed as sponsoring, voting on or to contact about a bill. By state, then name.",
   source: SOURCE,
+  isPublic: true,
   columns: [
     { key: "name", label: "Name", type: "text", description: null },
     { key: "party", label: "Party", type: "text", description: null },
@@ -118,6 +121,7 @@ const newsletters: DatasetDefinition = {
   description:
     "The Trans Formations Project's newsletters, with their headlines and a link to each one's archived copy. Newest first.",
   source: SOURCE,
+  isPublic: true,
   columns: [
     { key: "sentOn", label: "Sent", type: "date", description: null },
     { key: "headlines", label: "Headlines", type: "list", description: null },

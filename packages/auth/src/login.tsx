@@ -5,7 +5,7 @@ import { LogInIcon, LogOutIcon, MailIcon } from "lucide-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 import * as z from "zod";
 import type { SignInOptions } from "./auth.functions";
-import { auth_client } from "./auth-client";
+import { auth_client, signOut } from "./auth-client";
 import { MAGIC_LINK_MINUTES } from "./shared";
 
 /**
@@ -75,16 +75,6 @@ function sendProblem(error: { status: number; code?: string }) {
   }
   if (error.status === 400) return "That doesn't look like an email address.";
   return "Couldn't send the email. Try again in a moment.";
-}
-
-/**
- * Signs out, then shows the sign-in page again. A DQC session also ends at
- * DQC's sign-in service, which sends them back; a magic link's has nothing
- * more to end.
- */
-async function signOut() {
-  const { data } = await auth_client.signOut({ callbackURL: "/login" });
-  if (!data?.redirect) window.location.reload();
 }
 
 /** Asks for a magic link, behind Turnstile when it's set up. */

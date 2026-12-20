@@ -1,7 +1,8 @@
-// Server-only: the datasets the API serves. Each one says what it is, what
-// its columns are, and how to read its records a page at a time, through a
-// repository; the API's routes (routes/api/v1) do the rest. Add a dataset by
-// adding it to DATASETS.
+// Server-only: the datasets the API serves, and the public ones anyone can
+// browse at /datasets. Each one says what it is, what its columns are, and
+// how to read its records a page at a time, through a repository; the API's
+// routes (routes/api/v1) and the public pages (routes/datasets) do the rest.
+// Add a dataset by adding it to DATASETS.
 import type { Dataset, DatasetColumn, DatasetRow } from "@dqc/data-contract";
 import type { RowPage } from "../repositories/tfp-archive.repository.server";
 import { TFP_DATASETS } from "./tfp-datasets.server";
@@ -12,6 +13,12 @@ export interface DatasetDefinition {
   name: string;
   description: string;
   source: string | null;
+  /**
+   * Whether anyone can browse it on the data platform's pages, and anyone
+   * signed in download it as a CSV file. The API serves every dataset to
+   * DQC's apps either way.
+   */
+  isPublic: boolean;
   /** In the order tables show them. Rows have these keys and no others. */
   columns: DatasetColumn[];
   /** When its data last changed, or null if it never has. */
@@ -28,6 +35,12 @@ const DATASETS: readonly DatasetDefinition[] = [...TFP_DATASETS];
 
 export function findDataset(id: string) {
   return DATASETS.find((dataset) => dataset.id === id) ?? null;
+}
+
+/** A dataset anyone can browse, or null if there's no such public dataset. */
+export function findPublicDataset(id: string) {
+  const dataset = findDataset(id);
+  return dataset?.isPublic ? dataset : null;
 }
 
 /** A dataset as the API describes it, with its row count and last update. */
@@ -51,6 +64,11 @@ export async function describeDataset(
 
 export const describeDatasets = () =>
   Promise.all(DATASETS.map(describeDataset));
+
+export const describePublicDatasets = () =>
+  Promise.all(
+    DATASETS.filter((dataset) => dataset.isPublic).map(describeDataset),
+  );
 
 /**
  * A page of the dataset's rows, each with exactly its columns, by key, so a

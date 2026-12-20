@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-beta.3",
+    "@dqc/data-contract": "workspace:*",
     "@floating-ui/react": "^0.27.20",
     "@tailwindcss/typography": "^0.5.20",
     "class-variance-authority": "catalog:",
