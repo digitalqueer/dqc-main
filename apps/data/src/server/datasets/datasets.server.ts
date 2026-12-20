@@ -4,6 +4,8 @@
 // routes (routes/api/v1) and the public pages (routes/datasets) do the rest.
 // Add a dataset by adding it to DATASETS.
 import type { Dataset, DatasetColumn, DatasetRow } from "@dqc/data-contract";
+import { datasetPagePath } from "../../lib/datasets";
+import { getServerEnv } from "../env.server";
 import type { RowPage } from "../repositories/tfp-archive.repository.server";
 import { TFP_DATASETS } from "./tfp-datasets.server";
 
@@ -16,7 +18,8 @@ export interface DatasetDefinition {
   /**
    * Whether anyone can browse it on the data platform's pages, and anyone
    * signed in download it as a CSV file. The API serves every dataset to
-   * DQC's apps either way.
+   * DQC's apps either way, with the address of its page (`publicUrl`) when
+   * it's public, which the site's tables link to.
    */
   isPublic: boolean;
   /** In the order tables show them. Rows have these keys and no others. */
@@ -43,7 +46,10 @@ export function findPublicDataset(id: string) {
   return dataset?.isPublic ? dataset : null;
 }
 
-/** A dataset as the API describes it, with its row count and last update. */
+/**
+ * A dataset as the API describes it, with its row count, its last update,
+ * and its public page, if it's public (so the site's tables can link to it).
+ */
 export async function describeDataset(
   dataset: DatasetDefinition,
 ): Promise<Dataset> {
@@ -57,6 +63,9 @@ export async function describeDataset(
     description: dataset.description,
     source: dataset.source,
     updatedAt: updated_at?.toISOString() ?? null,
+    publicUrl: dataset.isPublic
+      ? `${getServerEnv().origin}${datasetPagePath(dataset.id)}`
+      : null,
     rowCount: row_count,
     columns: dataset.columns,
   };

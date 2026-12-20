@@ -59,6 +59,17 @@ export const datasetSchema = z.object({
   source: z.string().nullable(),
   /** When the data last changed (its last successful import), if ever. */
   updatedAt: z.iso.datetime({ offset: true }).nullable(),
+  /**
+   * Its page on the data platform, where anyone can browse it (and anyone
+   * signed in download it), e.g. https://data.dqc.dev/datasets/tfp-bills.
+   * Null for a dataset that isn't public. Added in v1, so an older data
+   * platform leaves it out, which reads as null, as does anything that isn't
+   * an http(s) URL.
+   */
+  publicUrl: z
+    .url({ protocol: /^https?$/ })
+    .nullable()
+    .catch(null),
   rowCount: z.number().int().nonnegative(),
   /** In the order a table shows them. */
   columns: z.array(datasetColumnSchema).min(1),

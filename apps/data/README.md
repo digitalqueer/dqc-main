@@ -168,7 +168,7 @@ The file downloads from `/datasets/<id>/csv` ([`download.server.ts`](src/server/
 
 It's written as it's read, a thousand rows at a time, so a big dataset is never held in memory whole. An import that runs during a download can show in its later rows.
 
-**A dataset is public** when its definition says `isPublic: true` (see [The datasets](#the-datasets)); TFP's three are. The API serves every dataset to DQC's apps either way. Like the rest of the app, the pages and files stay out of search results: robots.txt turns crawlers away, the pages say `noindex`, and the files send `X-Robots-Tag`.
+**A dataset is public** when its definition says `isPublic: true` (see [The datasets](#the-datasets)); TFP's three are. The API serves every dataset to DQC's apps either way, and gives a public one's page as its `publicUrl` (from `BETTER_AUTH_URL`, e.g. `https://data.dqc.dev/datasets/tfp-bills`), which the site's tables link to. Like the rest of the app, the pages and files stay out of search results: robots.txt turns crawlers away, the pages say `noindex`, and the files send `X-Robots-Tag`.
 
 ## The API
 
@@ -197,7 +197,7 @@ Keys are [Better Auth's API Key plugin](https://www.better-auth.com/docs/plugins
 | `tfp-legislators` | Its legislators, with their district and how to reach them. By state.  |
 | `tfp-newsletters` | Its newsletters, with their headlines and archived copy. Newest first. |
 
-`GET /api/v1/datasets` describes each one: its columns, row count, and when the archive was last imported. To add a dataset, write a `DatasetDefinition` (its columns, whether it's [public](#the-public-datasets), and its row count and rows, read through a repository in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. The API keeps only the dataset's columns from each record (`readRows`), so its repository can return whole records. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
+`GET /api/v1/datasets` describes each one: its columns, row count, when the archive was last imported, and its public page, if it's [public](#the-public-datasets) (`publicUrl`). To add a dataset, write a `DatasetDefinition` (its columns, whether it's [public](#the-public-datasets), and its row count and rows, read through a repository in a fixed order) and add it to `DATASETS` in [`datasets.server.ts`](src/server/datasets/datasets.server.ts); [`tfp-datasets.server.ts`](src/server/datasets/tfp-datasets.server.ts) has examples. The API keeps only the dataset's columns from each record (`readRows`), so its repository can return whole records. Apps ask for datasets by id and columns by key, so don't rename them: see [Changing it](../../packages/data-contract/README.md#changing-it) for what v1 allows.
 
 ## Scheduled jobs
 
