@@ -108,8 +108,7 @@ export const SITES: Readonly<Record<SiteId, Site>> = {
     header_names: ["DQC3", "dqc3"],
     copyright: "© 2026. DQC3. All Rights Reserved.",
     logo_ascii_art: DQC3_LOGO,
-    // Not set up yet: add dqc3.org on the Plausible server first.
-    analytics: null,
+    analytics: { domain: "dqc3.org", origin: "https://analytics.dqc.dev" },
   },
 };
 
