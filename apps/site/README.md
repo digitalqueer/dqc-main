@@ -131,7 +131,7 @@ The rest is content in the site's own database, edited from its admin: the pages
 **The seed migrations** `content_seed` and `pages_seed` hold DQC's content. The migrators (drizzle-kit and the image's) pass `SITE` to Postgres as the setting `app.site`, with `-c app.site=<site>` in the connection's `options`, and both seeds check it:
 
 - **On DQC** (or with no setting, as before), they insert DQC's posts, project, bios, pages and menu.
-- **On any other site**, `content_seed` inserts nothing. `pages_seed` inserts Home and About as empty, unpublished drafts, with About in the menu. Both pages are 404s, and the menu button is hidden, until they're published from the admin.
+- **On any other site**, `content_seed` inserts nothing. `pages_seed` inserts Home and About as empty, unpublished drafts, with About in the menu. Both pages are 404s, and the menu button is hidden from visitors, until they're published from the admin.
 
 A migration runs once per database, so set `SITE` before a new DQC3 database is migrated for the first time. The check was added to `content_seed` after DQC's databases had applied it. That's safe because the migrator matches applied migrations by name, so it doesn't run it again.
 
@@ -292,7 +292,7 @@ Each request has a `read_at` column: null while it's new, and set when an admin 
 
 ## Admin pages
 
-Everything under `src/routes/_authenticated/` needs an admin's session (see [Authentication](#authentication)):
+Everything under `src/routes/_authenticated/` needs an admin's session (see [Authentication](#authentication)). An admin reaches these pages from the header's menu, whose **Admin** group links to the dashboard, Pages, Menu, Media Library, Users and Analytics (see [The menu](#the-menu)), and from the dashboard's sections:
 
 - **`/dashboard`:** the last 30 days' headline figures from Plausible (see [Analytics](#analytics)), the three newest contact requests, the three most recently edited posts, the first three active projects, and the team.
 - **`/dashboard/requests`:** the inbox. New requests come first, then read ones 20 to a page. Each can be answered by email, marked read or new, or deleted.
@@ -433,6 +433,8 @@ The header's menu button lists the rows in `menu_item`, in order, edited at `/da
 - **Another link:** a label and a URL, for the site's sections (`/thoughts`, `/projects`) or another site, which opens in a new tab.
 
 Saving replaces the whole menu, and it's live straight away. The root route loads it once per visit (`getMenu`, in its loader), so visitors see a change on their next page load; the Menu page reloads it after saving. An empty menu hides the button.
+
+**For an admin**, the menu ends with an **Admin** group: the dashboard, Pages, Menu, Media Library, Users, and Analytics on a site that has it. The button shows for an admin even when the menu is empty. The header learns who's signed in in the browser, after the page loads (`useSession`, as the footer does), so the server renders every page as a visitor sees it and the group appears once the session is in.
 
 The home and About pages and the menu (Thoughts, Projects, About) moved into these tables in the `pages_seed` migration, published as they were. A DQC3 database gets empty drafts of Home and About instead (see [Sites](#sites)). Edit them from the admin, not by changing that migration.
 
