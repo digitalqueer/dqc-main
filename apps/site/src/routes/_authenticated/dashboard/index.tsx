@@ -11,12 +11,8 @@ import {
   FilesIcon,
   FoldersIcon,
   HammerIcon,
-  HomeIcon,
-  ImagesIcon,
   InboxIcon,
-  LayoutTemplateIcon,
   MailIcon,
-  MenuIcon,
   RssIcon,
   UsersIcon,
 } from "lucide-react";
@@ -70,39 +66,11 @@ function RouteComponent() {
 
   return (
     <Main>
-      <nav
-        aria-label="Admin"
-        className="flex w-full flex-wrap items-center gap-2"
-      >
-        <h2 className="mr-auto text-2xl font-semibold">Dashboard</h2>
-        <Link to="/dashboard/pages">
-          <LayoutTemplateIcon strokeWidth={1.5} size={16} aria-hidden />
-          <span>Pages</span>
-        </Link>
-        <Link to="/dashboard/menu">
-          <MenuIcon strokeWidth={1.5} size={16} aria-hidden />
-          <span>Menu</span>
-        </Link>
-        <Link to="/dashboard/media">
-          <ImagesIcon strokeWidth={1.5} size={16} aria-hidden />
-          <span>Media Library</span>
-        </Link>
-        <Link to="/dashboard/users">
-          <UsersIcon strokeWidth={1.5} size={16} aria-hidden />
-          <span>Users</span>
-        </Link>
-        {analytics && (
-          <Link to="/dashboard/analytics">
-            <ChartLineIcon strokeWidth={1.5} size={16} aria-hidden />
-            <span>Analytics</span>
-          </Link>
-        )}
-        <Link to="/" size="icon" title="Return to the site">
-          <HomeIcon strokeWidth={1.5} size={16} aria-hidden />
-          <span className="sr-only">Return to the site</span>
-        </Link>
-      </nav>
-      <p className="-mt-4 text-sm text-neutral-300">Signed in as {user.name}</p>
+      {/* The admin pages are in the header's menu (components/site/Header.tsx). */}
+      <header className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold">Dashboard</h2>
+        <p className="text-sm text-neutral-300">Signed in as {user.name}</p>
+      </header>
       {analytics && (
         <>
           <section className="flex flex-col gap-4">
