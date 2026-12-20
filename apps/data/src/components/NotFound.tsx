@@ -6,8 +6,8 @@ export default function NotFound() {
     <Main>
       <h2 className="text-2xl font-semibold">Not found</h2>
       <p className="text-neutral-300">There's nothing at this address.</p>
-      <Link to="/dashboard" className="w-fit">
-        Go to the dashboard
+      <Link to="/" className="w-fit">
+        Go to the home page
       </Link>
     </Main>
   );

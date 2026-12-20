@@ -39,6 +39,6 @@ jobs:
       - name: TypeScript
         run: pnpm typecheck
 
-      # Only packages with tests; the site's `test` script has none yet.
+      # Only the workspaces with tests; the site's `test` script has none yet.
       - name: Tests
-        run: pnpm --filter @dqc/data-contract test
+        run: pnpm --filter @dqc/data-contract --filter @dqc/data test

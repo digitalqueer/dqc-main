@@ -14,7 +14,7 @@ export default function Header() {
       <div className="container mx-auto flex min-h-12 max-w-4xl flex-wrap items-center gap-x-4 gap-y-1 p-2 px-4">
         <h1 className="font-bold lg:text-lg">
           <TanstackLink
-            to="/dashboard"
+            to="/"
             className="focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {APP_NAME}

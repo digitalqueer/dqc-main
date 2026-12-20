@@ -17,13 +17,8 @@ function RouteComponent() {
 
   return (
     <Main>
-      {/* "/" is the dashboard, so there's no home page for people who aren't admins. */}
-      <SignInPanel
-        options={options}
-        redirect={redirect}
-        error={error}
-        home={null}
-      />
+      {/* Someone signed in who isn't an admin can go to the home page, the datasets. */}
+      <SignInPanel options={options} redirect={redirect} error={error} />
     </Main>
   );
 }

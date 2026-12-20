@@ -5,7 +5,7 @@ Signing in to DQC's apps. It holds the Better Auth instance and the tables it ke
 There are two ways to sign in:
 
 - **Sign In with DQC**, through DQC's own sign-in service (one OAuth provider, `dqc`). It's for DQC's team: **everyone who signs in this way is an admin**, and only admins can use the dashboards.
-- **A magic link**, emailed to anyone who asks for one with [`@dqc/email`](../email/README.md). Asking with a new address makes an account, with the `user` role. Those accounts can sign in, but there's nothing for them yet beyond the sign-in page.
+- **A magic link**, emailed to anyone who asks for one with [`@dqc/email`](../email/README.md). Asking with a new address makes an account, with the `user` role. Those accounts can sign in, and on the data platform download the public datasets as CSV files; the dashboards aren't for them.
 
 Roles come from Better Auth's [admin plugin](https://www.better-auth.com/docs/plugins/admin). An app's Users page (`/dashboard/users`) lists everyone, and lets admins make or remove admins, and ban or unban people.
 
@@ -35,7 +35,7 @@ The site is the example to copy from; its files are linked below.
 4. **Protect the data.** Put `ensure_admin_middleware` first on every dashboard server function. It responds 401 without a session and 403 for anyone who isn't an admin, and adds `session` and `user` to the function's `context`. The layout route only hides pages; this is what protects the data. For a function any signed-in person may call, use `ensure_auth_middleware` (401 without a session) instead, or `auth_fn_middleware`, which adds them when there is a session, for functions that work either way.
 5. **Set the environment** (see below).
 
-In the browser, `auth_client.useSession()` gives the session, `isAdmin(user)` from `@dqc/auth/shared` says whether to show admin links, and `auth_client.signOut({ callbackURL: "/" })` signs out. The site's footer uses all three.
+In the browser, `auth_client.useSession()` gives the session, `isAdmin(user)` from `@dqc/auth/shared` says whether to show admin links, and `auth_client.signOut({ callbackURL: "/" })` signs out. The site's footer uses all three. `signOut()`, also from `@dqc/auth/client`, signs out wherever someone who isn't an admin can be signed in, as on the data platform's public pages: a DQC session ends at the sign-in service, which sends the browser back to `/login`, and a magic link's, which has nothing more to end, reloads the page, signed out. The sign-in page and the data platform's footer use it.
 
 ## Environment
 
