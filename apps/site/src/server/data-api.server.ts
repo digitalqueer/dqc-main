@@ -116,6 +116,7 @@ export async function loadDatasetTable(
       name: dataset.name,
       source: dataset.source,
       updatedAt: dataset.updatedAt,
+      publicUrl: dataset.publicUrl,
     },
     columns,
     page: rows.page,

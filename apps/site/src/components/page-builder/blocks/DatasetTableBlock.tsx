@@ -1,7 +1,11 @@
 import { datasetIdSchema } from "@dqc/data-contract";
-import Button from "@dqc/ui/Button";
+import Button, { buttonVariants } from "@dqc/ui/Button";
 import { DatasetTable, UpdatedDate } from "@dqc/ui/DatasetTable";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+} from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -192,20 +196,45 @@ function TablePages({ block, label, initial, problem, path }: TablePagesProps) {
       )}
 
       {table && (
-        <p className="mt-2! text-sm text-neutral-400">
-          {table.dataset.source
-            ? `From ${table.dataset.source}, on DQC's data platform.`
-            : "From DQC's data platform."}
-          {table.dataset.updatedAt && (
-            <>
-              {" "}
-              Updated <UpdatedDate value={table.dataset.updatedAt} />.
-            </>
+        // Spaced as the paragraph it used to be: prose gives one 1.25em below.
+        <div className="not-prose mt-2 mb-[1.25em] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+          <p className="text-neutral-400">
+            {sourceNote(table.dataset)}
+            {table.dataset.updatedAt && (
+              <>
+                {" "}
+                Updated <UpdatedDate value={table.dataset.updatedAt} />.
+              </>
+            )}
+          </p>
+          {/* Only a public dataset has a page there that anyone can open. */}
+          {table.dataset.publicUrl && (
+            <a
+              href={table.dataset.publicUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ size: "sm" })}
+            >
+              View on DQC's data platform
+              <ExternalLinkIcon aria-hidden size={14} strokeWidth={1.5} />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           )}
-        </p>
+        </div>
       )}
     </div>
   );
+}
+
+/**
+ * Where the rows come from. When the button to the dataset's page on the
+ * data platform is beside it, that says where it's kept.
+ */
+function sourceNote({ source, publicUrl }: DatasetTablePage["dataset"]) {
+  if (!source) return "From DQC's data platform.";
+  return publicUrl
+    ? `From ${source}.`
+    : `From ${source}, on DQC's data platform.`;
 }
 
 /**

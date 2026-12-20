@@ -21,7 +21,8 @@ export interface DatasetTableSettings {
 export interface DatasetTable {
   /** The settings it was loaded for (datasetTableKey), to tell when it's stale. */
   key: string;
-  dataset: Pick<Dataset, "id" | "name" | "source" | "updatedAt">;
+  /** `publicUrl`: its page on the data platform, if it's public. */
+  dataset: Pick<Dataset, "id" | "name" | "source" | "updatedAt" | "publicUrl">;
   /** In the dataset's order. */
   columns: DatasetColumn[];
   page: number;

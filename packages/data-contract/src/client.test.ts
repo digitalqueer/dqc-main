@@ -5,6 +5,7 @@ import {
   type Dataset,
   datasetColumnSchema,
   datasetRowsPath,
+  datasetSchema,
   rowsQuerySchema,
 } from "./index";
 
@@ -14,6 +15,7 @@ const dataset: Dataset = {
   description: "Bills the Trans Formations Project tracked.",
   source: "Trans Formations Project",
   updatedAt: "2026-12-17T02:00:00.000Z",
+  publicUrl: "https://data.example/datasets/tfp-bills",
   rowCount: 2,
   columns: [
     { key: "caseName", label: "Bill", type: "text", description: null },
@@ -114,6 +116,26 @@ describe("createDataApiClient", () => {
 });
 
 describe("forward compatibility", () => {
+  it("reads a dataset without a public page, or from before there were any, as having none", () => {
+    expect(datasetSchema.parse({ ...dataset, publicUrl: null }).publicUrl).toBe(
+      null,
+    );
+    const { publicUrl: _, ...older } = dataset;
+    expect(datasetSchema.parse(older).publicUrl).toBe(null);
+  });
+
+  it("only takes an http or https public page", () => {
+    for (const publicUrl of [
+      "javascript:alert(1)",
+      "data.example/datasets/tfp-bills",
+      42,
+    ]) {
+      expect(datasetSchema.parse({ ...dataset, publicUrl }).publicUrl).toBe(
+        null,
+      );
+    }
+  });
+
   it("reads a column type it doesn't know as text", () => {
     expect(
       datasetColumnSchema.parse({
